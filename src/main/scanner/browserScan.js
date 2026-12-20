@@ -7,10 +7,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const humanDelay = () => sleep(1500 + Math.random() * 1500); // gentle pace; avoids hammering the site
 
 class ScanCancelled extends Error {}
+class LoginRequiredError extends Error {}
 
 class BrowserScanner {
-  constructor({ BrowserWindow, parent, onEvent }) {
+  constructor({ BrowserWindow, parent, onEvent, background = false }) {
     this.BrowserWindow = BrowserWindow;
+    this.background = background; // scheduled scans run in a hidden window
     this.parent = parent;
     this.onEvent = onEvent || (() => {});
     this.cancelled = false;
@@ -22,6 +24,7 @@ class BrowserScanner {
 
   open() {
     this.win = new this.BrowserWindow({
+      show: !this.background,
       width: 1100,
       height: 900,
       title: 'Scan window — log in here if asked',
@@ -54,6 +57,8 @@ class BrowserScanner {
 
   async waitForLogin() {
     if (!(await this.run(X.LOGIN_WALL))) return;
+    // A background scan must not pop up a login window unexpectedly; ask the user to scan once by hand.
+    if (this.background) throw new LoginRequiredError('Login needed. Open the app and press "Scan now" on this page once to log in.');
     this.onEvent({ type: 'login-required' });
     this.win.show();
     this.win.focus();
@@ -161,4 +166,4 @@ async function downloadImage(session, url, maxBytes = 5 * 1024 * 1024) {
   return { mediaType: type, data: buf.toString('base64') };
 }
 
-module.exports = { BrowserScanner, ScanCancelled, downloadImage, PARTITION };
+module.exports = { BrowserScanner, ScanCancelled, LoginRequiredError, downloadImage, PARTITION };

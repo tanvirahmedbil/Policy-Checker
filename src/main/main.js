@@ -8,7 +8,8 @@ const { aiReview } = require('./aiAnalyzer');
 const { PolicyMonitor, fetchRemoteJson, isNewerVersion } = require('./policyMonitor');
 const { detectSource } = require('./scanner/detect');
 const { runScan } = require('./scanner');
-const { BrowserScanner, ScanCancelled, downloadImage, PARTITION } = require('./scanner/browserScan');
+const { BrowserScanner, ScanCancelled, LoginRequiredError, downloadImage, PARTITION } = require('./scanner/browserScan');
+const { markNewPosts, isDue, nextDueAt } = require('./scanner/watchlist');
 
 const DATA_DIR = path.join(__dirname, '..', '..', 'data');
 const REMOTE_BASE = 'https://raw.githubusercontent.com/tanvirahmedbil/policy-checker/main/data';
@@ -19,6 +20,7 @@ let tray = null;
 let store;
 let historyStore;
 let scansStore;
+let watchStore;
 let activeScan = null;
 let monitor;
 let scheduleTimer = null;
@@ -128,8 +130,12 @@ async function runScheduledChecks() {
 function scheduleChecks() {
   if (scheduleTimer) clearInterval(scheduleTimer);
   // Wake every 15 minutes and run when the interval has passed, so sleep/hibernate doesn't skip a check.
-  scheduleTimer = setInterval(maybeRunDueCheck, 15 * 60 * 1000);
-  setTimeout(maybeRunDueCheck, 20 * 1000);
+  const tick = async () => {
+    await maybeRunDueCheck();
+    await maybeRunDueScans().catch((e) => console.error('Scheduled page scan failed', e));
+  };
+  scheduleTimer = setInterval(tick, 15 * 60 * 1000);
+  setTimeout(tick, 20 * 1000);
 }
 function maybeRunDueCheck() {
   const hours = Number(store.get('settings').checkIntervalHours) || 24;
@@ -138,8 +144,9 @@ function maybeRunDueCheck() {
   // If every page failed last time (e.g. offline), retry after an hour instead of a full interval.
   const due = since >= hours * HOUR || (store.get('lastPolicyCheckAllFailed') && since >= HOUR);
   if (due) {
-    runScheduledChecks().catch((e) => console.error('Scheduled check failed', e));
+    return runScheduledChecks().catch((e) => console.error('Scheduled check failed', e));
   }
+  return null;
 }
 
 function sendToRenderer(channel, payload) {
@@ -159,6 +166,7 @@ function createTray() {
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Open', click: showWindow },
     { label: 'Check policy updates now', click: () => runScheduledChecks() },
+    { label: 'Run due page scans now', click: () => maybeRunDueScans() },
     { type: 'separator' },
     { label: 'Quit', click: () => { quitting = true; app.quit(); } },
   ]));
@@ -188,6 +196,130 @@ function createWindow() {
       mainWindow.hide();
     }
   });
+}
+
+// ---------- page scans (shared by manual and scheduled scans) ----------
+async function performScan(url, options, { background = false, watch = null } = {}) {
+  if (activeScan) throw new Error('A scan is already running.');
+  const source = detectSource(url || '');
+  if (source.kind === 'invalid') throw new Error('That link does not look like a page that can be scanned.');
+  const settings = store.get('settings');
+  const apiKey = readApiKey();
+  const emit = (ev) => sendToRenderer('scan-event', { ...ev, background, watchId: watch && watch.id });
+  const scanner = new BrowserScanner({ BrowserWindow, parent: null, background, onEvent: emit });
+  activeScan = { scanner, cancelled: false, background };
+  sendToRenderer('scan-state', { running: true, background, label: source.label });
+  const socialSession = session.fromPartition(PARTITION);
+  try {
+    const result = await runScan(source, {
+      region: options.region,
+      method: options.method,
+      maxPosts: options.maxPosts,
+      contentType: options.contentType,
+      useAi: Boolean(options.useAi && apiKey),
+      aiSettings: { apiKey, model: settings.aiModel, effort: settings.aiEffort },
+      policySnapshots: settings.aiIncludePolicyText ? monitor.getSnapshots() : [],
+    }, {
+      metaToken: readSecret('meta'),
+      youtubeKey: readSecret('youtube'),
+      graphVersion: settings.graphVersion,
+    }, {
+      ruleset,
+      browserScan: (src, max) => scanner.scan(src, max),
+      aiReview,
+      getImage: (imgUrl) => downloadImage(socialSession, imgUrl),
+      onEvent: emit,
+      isCancelled: () => activeScan && activeScan.cancelled,
+    });
+    let posts = result.posts.map(({ error, ...p }) => (error ? { ...p, readError: error } : p));
+    let newInfo = null;
+    if (watch) {
+      newInfo = markNewPosts(posts, watch.seenKeys, { byContent: source.kind === 'website' });
+      posts = newInfo.posts;
+    }
+    const entry = {
+      id: `scan-${Date.now()}`,
+      createdAt: new Date().toISOString(),
+      url: source.url,
+      label: source.label,
+      kind: source.kind,
+      region: options.region,
+      usedAi: Boolean(options.useAi && apiKey),
+      aiMissingKey: Boolean(options.useAi && !apiKey),
+      stopped: Boolean(activeScan && activeScan.cancelled),
+      rulesVersion: ruleset.version,
+      scheduled: background,
+      watchId: watch ? watch.id : null,
+      newRisky: newInfo ? newInfo.newRisky : 0,
+      newTotal: newInfo ? newInfo.newTotal : 0,
+      ...result,
+      posts,
+    };
+    const scans = scansStore.get('items');
+    scans.unshift(entry);
+    scansStore.set('items', scans.slice(0, 100));
+    return { entry, seenKeys: newInfo ? newInfo.seenKeys : null };
+  } catch (err) {
+    if (err instanceof ScanCancelled) throw new Error('Scan stopped before any posts were read.');
+    throw err;
+  } finally {
+    scanner.close();
+    activeScan = null;
+    sendToRenderer('scan-state', { running: false });
+  }
+}
+
+function watchesWithNextDue() {
+  return watchStore.get('items').map(({ seenKeys, ...w }) => ({ ...w, seenCount: (seenKeys || []).length, nextDueAt: nextDueAt(w) }));
+}
+
+function updateWatch(id, patch) {
+  watchStore.set('items', watchStore.get('items').map((w) => (w.id === id ? { ...w, ...patch } : w)));
+}
+
+async function runWatch(watch, { background }) {
+  const options = { region: watch.region, method: watch.method, maxPosts: watch.maxPosts, contentType: watch.contentType, useAi: watch.useAi };
+  try {
+    const { entry, seenKeys } = await performScan(watch.url, options, { background, watch });
+    const current = watchStore.get('items').find((w) => w.id === watch.id) || watch;
+    updateWatch(watch.id, {
+      lastScanAt: entry.createdAt,
+      lastScanId: entry.id,
+      lastSummary: entry.summary,
+      lastError: entry.summary.total === 0 ? 'No posts could be read from the page.' : null,
+      seenKeys: entry.summary.total ? seenKeys : current.seenKeys, // keep the baseline if nothing was read
+      newRiskyTotal: (current.newRiskyTotal || 0) + entry.newRisky,
+    });
+    if (entry.newRisky > 0) {
+      notify('New risky post found', `${watch.label}: ${entry.newRisky} new post${entry.newRisky === 1 ? '' : 's'} may break policy. Open the app to review.`);
+    } else if (!background && entry.summary.violating) {
+      notify('Page scan finished', `${watch.label}: ${entry.summary.violating} of ${entry.summary.total} posts need attention.`);
+    }
+    sendToRenderer('watches-changed');
+    return entry;
+  } catch (err) {
+    updateWatch(watch.id, { lastScanAt: new Date().toISOString(), lastError: err.message });
+    if (err instanceof LoginRequiredError) notify('Login needed for a scheduled scan', `${watch.label}: open the app and press "Scan now" once to log in.`);
+    sendToRenderer('watches-changed');
+    if (!background) throw err;
+    return null;
+  }
+}
+
+let watchRunInProgress = false;
+async function maybeRunDueScans() {
+  if (watchRunInProgress || activeScan || monitor.running) return;
+  const due = watchStore.get('items').filter((w) => isDue(w));
+  if (!due.length) return;
+  watchRunInProgress = true;
+  try {
+    for (const w of due) {
+      if (activeScan) break; // the user started a scan by hand; try again on the next tick
+      await runWatch(w, { background: true });
+    }
+  } finally {
+    watchRunInProgress = false;
+  }
 }
 
 // ---------- IPC ----------
@@ -284,62 +416,57 @@ function registerIpc() {
   // ---------- page scanning ----------
   ipcMain.handle('detect-link', (_e, url) => detectSource(url || ''));
 
-  ipcMain.handle('start-scan', async (_e, { url, options }) => {
-    if (activeScan) throw new Error('A scan is already running.');
-    const source = detectSource(url || '');
+  ipcMain.handle('start-scan', async (_e, { url, options }) => (await performScan(url, options, {})).entry);
+
+  // ---------- watched pages ----------
+  ipcMain.handle('get-watches', () => watchesWithNextDue());
+  ipcMain.handle('add-watch', (_e, w) => {
+    const source = detectSource(w.url || '');
     if (source.kind === 'invalid') throw new Error('That link does not look like a page that can be scanned.');
-    const settings = store.get('settings');
-    const apiKey = readApiKey();
-    const scanner = new BrowserScanner({ BrowserWindow, parent: null, onEvent: (ev) => sendToRenderer('scan-event', ev) });
-    activeScan = { scanner, cancelled: false };
-    const socialSession = session.fromPartition(PARTITION);
-    try {
-      const result = await runScan(source, {
-        region: options.region,
-        method: options.method,
-        maxPosts: options.maxPosts,
-        contentType: options.contentType,
-        useAi: Boolean(options.useAi && apiKey),
-        aiSettings: { apiKey, model: settings.aiModel, effort: settings.aiEffort },
-        policySnapshots: settings.aiIncludePolicyText ? monitor.getSnapshots() : [],
-      }, {
-        metaToken: readSecret('meta'),
-        youtubeKey: readSecret('youtube'),
-        graphVersion: settings.graphVersion,
-      }, {
-        ruleset,
-        browserScan: (src, max) => scanner.scan(src, max),
-        aiReview,
-        getImage: (imgUrl) => downloadImage(socialSession, imgUrl),
-        onEvent: (ev) => sendToRenderer('scan-event', ev),
-        isCancelled: () => activeScan && activeScan.cancelled,
-      });
-      const entry = {
-        id: `scan-${Date.now()}`,
-        createdAt: new Date().toISOString(),
-        url: source.url,
-        label: source.label,
-        kind: source.kind,
-        region: options.region,
-        usedAi: Boolean(options.useAi && apiKey),
-        aiMissingKey: Boolean(options.useAi && !apiKey),
-        stopped: Boolean(activeScan && activeScan.cancelled),
-        rulesVersion: ruleset.version,
-        ...result,
-        posts: result.posts.map(({ error, ...p }) => (error ? { ...p, readError: error } : p)),
-      };
-      const scans = scansStore.get('items');
-      scans.unshift(entry);
-      scansStore.set('items', scans.slice(0, 50));
-      if (entry.summary.violating) notify('Page scan finished', `${source.label}: ${entry.summary.violating} of ${entry.summary.total} posts need attention.`);
-      return entry;
-    } catch (err) {
-      if (err instanceof ScanCancelled) throw new Error('Scan stopped before any posts were read.');
-      throw err;
-    } finally {
-      scanner.close();
-      activeScan = null;
-    }
+    const watches = watchStore.get('items');
+    if (watches.some((x) => x.url === source.url)) throw new Error('This page is already on the watch list.');
+    // Use the posts from the scan the user just ran as the baseline, so the next scan only reports new posts.
+    const baseline = w.fromScanId ? (scansStore.get('items').find((x) => x.id === w.fromScanId) || null) : null;
+    watches.push({
+      id: `watch-${Date.now()}`,
+      url: source.url,
+      label: source.label,
+      region: w.region || store.get('settings').region,
+      intervalHours: Number(w.intervalHours) || 168,
+      maxPosts: Number(w.maxPosts) || 25,
+      method: w.method || 'auto',
+      contentType: w.contentType,
+      useAi: Boolean(w.useAi),
+      paused: false,
+      createdAt: new Date().toISOString(),
+      lastScanAt: baseline ? baseline.createdAt : null,
+      lastScanId: baseline ? baseline.id : null,
+      lastSummary: baseline ? baseline.summary : null,
+      seenKeys: baseline ? markNewPosts(baseline.posts, [], { byContent: source.kind === 'website' }).seenKeys : [],
+      lastError: null,
+      newRiskyTotal: 0,
+    });
+    watchStore.set('items', watches);
+    return watchesWithNextDue();
+  });
+  ipcMain.handle('update-watch', (_e, { id, patch }) => {
+    const allowed = ['intervalHours', 'maxPosts', 'region', 'useAi', 'paused', 'method'];
+    const clean = Object.fromEntries(Object.entries(patch).filter(([k]) => allowed.includes(k)));
+    watchStore.set('items', watchStore.get('items').map((w) => (w.id === id ? { ...w, ...clean } : w)));
+    return watchesWithNextDue();
+  });
+  ipcMain.handle('remove-watch', (_e, id) => {
+    watchStore.set('items', watchStore.get('items').filter((w) => w.id !== id));
+    return watchesWithNextDue();
+  });
+  ipcMain.handle('acknowledge-watch', (_e, id) => {
+    watchStore.set('items', watchStore.get('items').map((w) => (w.id === id ? { ...w, newRiskyTotal: 0 } : w)));
+    return watchesWithNextDue();
+  });
+  ipcMain.handle('scan-watch-now', (_e, id) => {
+    const w = watchStore.get('items').find((x) => x.id === id);
+    if (!w) throw new Error('Watched page not found.');
+    return runWatch(w, { background: false });
   });
 
   ipcMain.handle('stop-scan', () => {
@@ -388,6 +515,7 @@ if (!app.requestSingleInstanceLock()) {
     store.set('settings', { ...DEFAULT_SETTINGS, ...store.get('settings') });
     historyStore = new JsonStore(dir, 'history', { items: [] });
     scansStore = new JsonStore(dir, 'scans', { items: [] });
+    watchStore = new JsonStore(dir, 'watches', { items: [] });
     reloadData();
     monitor = new PolicyMonitor({
       BrowserWindow,

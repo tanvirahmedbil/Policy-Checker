@@ -19,6 +19,7 @@ For each piece of content it shows:
 | Policy update monitor | Re-reads the official policy pages on a schedule (default daily), saves a copy, and shows exactly which lines changed. Desktop notification on changes. Runs from the tray when the window is closed. |
 | Rule updates | Downloads newer `rules.json` / `policy-sources.json` from this repository automatically, so publishing a new rule version updates every install. |
 | Page scanning from a link | Paste a Facebook page, Instagram profile, YouTube channel, Meta Ad Library or website link. Every post caption (and, with AI, its image) is checked, and posts are listed worst first with their findings and a link to each post. |
+| Scheduled page scans | "Watch this page" re-scans a page daily, weekly or monthly in the background (hidden window or API). Only posts that are **new** since the last scan trigger a desktop notification; they are marked NEW and counted on the sidebar badge. |
 | History + PDF | Every check is saved locally; export any result as a PDF report. |
 
 ## Run it
@@ -64,6 +65,14 @@ npm test
 - Social sites change their page layout often, which can break the browser method. The API method does not have this problem and stays within the platforms' terms, so use it for pages you manage. Meta's terms restrict automated collection, so use the browser method only on pages you own or manage.
 - **Meta token:** create an app at developers.facebook.com, add the Facebook Login and Instagram Graph API products, then generate a user token with `pages_show_list`, `pages_read_engagement` and `instagram_basic` (plus `instagram_manage_insights` / business discovery access for other accounts). Paste it in **Settings → Page scanning**.
 - **YouTube key:** create an API key in Google Cloud Console with the YouTube Data API v3 enabled.
+
+### Watched pages
+
+1. Scan a page, then press **Watch this page** and pick how often (daily → monthly). That scan becomes the starting point.
+2. The app checks every 15 minutes for watched pages that are due and scans them one at a time in a hidden window (or via the API).
+3. New posts with issues trigger a notification, a NEW tag and a badge on **Scan a page**. For websites, a changed page counts as new.
+4. If a scheduled browser scan hits a login page, it does not pop up a window. You get a notification asking you to press **Scan now** once and log in. Failed scans retry after 2 hours.
+5. Scheduled scans need the app running (it stays in the tray when the window is closed; turn on **Start when I log in** in Settings).
 
 ## Updating the rules for every user
 

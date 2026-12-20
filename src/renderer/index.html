@@ -17,7 +17,7 @@
     </div>
     <nav>
       <button class="nav-item active" data-view="check">Check content</button>
-      <button class="nav-item" data-view="scan">Scan a page</button>
+      <button class="nav-item" data-view="scan">Scan a page <span id="watch-badge" class="badge hidden">0</span></button>
       <button class="nav-item" data-view="history">History</button>
       <button class="nav-item" data-view="updates">Policy updates <span id="changes-badge" class="badge hidden">0</span></button>
       <button class="nav-item" data-view="settings">Settings</button>
@@ -160,6 +160,8 @@
       </form>
       <div id="scan-progress" class="progress hidden"></div>
       <div id="scan-result"></div>
+      <h2>Watched pages <span class="muted small">re-scanned automatically; you get a notification when a new risky post appears</span></h2>
+      <div id="watch-list"></div>
       <h2>Previous scans</h2>
       <div id="scan-list" class="history-list"></div>
     </section>

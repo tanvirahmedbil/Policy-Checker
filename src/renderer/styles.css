@@ -167,3 +167,14 @@ a.policy-link { color: var(--accent); cursor: pointer; text-decoration: underlin
 .caption { white-space: pre-wrap; font-size: 13px; line-height: 1.5; background: #faf9f6; border-radius: 6px; padding: 10px 12px; margin: 12px 0; max-height: 220px; overflow: auto; }
 .caption mark { background: #ffe1a8; border-radius: 3px; padding: 0 2px; }
 .push-right { margin-left: auto; }
+
+.watch { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin-bottom: 8px; display: grid; grid-template-columns: 90px 1fr auto; gap: 14px; align-items: center; }
+.watch .risk-pill { font-size: 11px; padding: 5px 8px; text-align: center; }
+.watch-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.watch-controls select { width: auto; padding: 5px 8px; font-size: 12px; }
+.watch-controls .check { margin: 0; font-size: 12px; }
+.watch.paused { opacity: 0.6; }
+.tag.new { background: #6b3fa0; color: #fff; }
+.err-text { color: var(--sev-danger); }
+.watch-cta { display: flex; gap: 8px; align-items: center; background: #f4f7f5; border-radius: 8px; padding: 10px 12px; margin: 12px 0 0; flex-wrap: wrap; }
+.watch-cta select { width: auto; padding: 5px 8px; font-size: 12px; }

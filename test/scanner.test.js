@@ -127,3 +127,44 @@ test('API errors surface the platform message', async () => {
   const fetchImpl = async () => ({ ok: false, status: 400, json: async () => ({ error: { message: 'Invalid OAuth access token.' } }) });
   await assert.rejects(apis.fetchYouTubeVideos({ channel: { id: 'x' }, apiKey: 'bad', fetchImpl }), /Invalid OAuth/);
 });
+
+// ---------- watch list ----------
+const { postKey, markNewPosts, isDue, nextDueAt } = require('../src/main/scanner/watchlist');
+
+test('postKey ignores tracking params but keeps identifying ones', () => {
+  assert.equal(postKey({ url: 'https://www.instagram.com/p/ABC/?igsh=1' }), postKey({ url: 'https://www.instagram.com/p/ABC/' }));
+  assert.notEqual(postKey({ url: 'https://www.facebook.com/permalink.php?story_fbid=1' }), postKey({ url: 'https://www.facebook.com/permalink.php?story_fbid=2' }));
+  assert.equal(postKey({ caption: 'Hello' }), postKey({ caption: ' Hello ' }));
+});
+
+test('first scan sets a baseline; later scans flag only new posts', () => {
+  const risky = { overall: 'high' };
+  const clean = { overall: 'none' };
+  const first = markNewPosts([{ url: 'a', report: risky }, { url: 'b', report: clean }], []);
+  assert.equal(first.newRisky, 0);
+  assert.ok(first.posts.every((p) => !p.isNew));
+  const second = markNewPosts([{ url: 'c', report: risky }, { url: 'd', report: clean }, { url: 'a', report: risky }], first.seenKeys);
+  assert.deepEqual([second.newTotal, second.newRisky], [2, 1]);
+  assert.deepEqual(second.posts.filter((p) => p.isNew).map((p) => p.url), ['c', 'd']);
+  assert.equal(second.seenKeys.length, 4);
+});
+
+test('isDue respects interval, pause and quicker retry after errors', () => {
+  const now = Date.parse('2026-12-20T12:00:00Z');
+  const h = (n) => new Date(now - n * 3600e3).toISOString();
+  assert.ok(isDue({ intervalHours: 24 }, now));
+  assert.ok(!isDue({ intervalHours: 24, lastScanAt: h(5) }, now));
+  assert.ok(isDue({ intervalHours: 24, lastScanAt: h(25) }, now));
+  assert.ok(!isDue({ intervalHours: 24, lastScanAt: h(25), paused: true }, now));
+  assert.ok(isDue({ intervalHours: 168, lastScanAt: h(3), lastError: 'offline' }, now));
+  assert.equal(nextDueAt({ intervalHours: 24, lastScanAt: h(5) }), new Date(now + 19 * 3600e3).toISOString());
+});
+
+test('web pages: a changed page counts as new, an unchanged one does not', () => {
+  const r = { overall: 'high' };
+  const base = markNewPosts([{ url: 'https://clinic.com/', caption: 'v1', report: r }], [], { byContent: true });
+  const same = markNewPosts([{ url: 'https://clinic.com/', caption: 'v1', report: r }], base.seenKeys, { byContent: true });
+  const changed = markNewPosts([{ url: 'https://clinic.com/', caption: 'v2 Botox', report: r }], base.seenKeys, { byContent: true });
+  assert.equal(same.newRisky, 0);
+  assert.equal(changed.newRisky, 1);
+});
