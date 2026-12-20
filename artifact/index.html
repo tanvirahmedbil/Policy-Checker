@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Este content compliance</title>
-<meta name="claude:search" content="A compliance studio for an aesthetic clinic's social media. Drop in images, videos and a caption, or load them from a Google Drive, Docs or YouTube link, choose post or ad, and it rates them against Meta and Google policies as Clear, Low, Mid, High or Danger, with each violation, notes and fixes on request. A policy watch tab searches for the latest policy changes and a history tab keeps past checks. Minimal, refined white and champagne design.">
+<meta name="claude:search" content="A compliance studio for an aesthetic clinic's social media. Drop in images, videos and a caption, or load them from a Google Drive or Docs link, choose post or ad, and it rates them against Meta and Google policies as Clear, Low, Mid, High or Danger, with each violation, notes and fixes on request. A policy watch tab searches for the latest policy changes and a history tab keeps past checks. Minimal, refined white and champagne design.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Jost:wght@300;400;500&display=swap">
 <style>
@@ -200,7 +200,7 @@ footer{border-top:1px solid var(--line);padding:24px 0;color:var(--mute);font-si
         <div class="thumbs" id="thumbs"></div>
 
         <label class="f" for="postLink">Post link (optional)</label>
-        <div class="lrow"><input type="url" id="postLink" placeholder="Google Drive, Google Docs, YouTube, Facebook or Instagram link" inputmode="url" autocomplete="off"><button class="btn ghost sm" type="button" id="loadLink">Load</button></div>
+        <div class="lrow"><input type="url" id="postLink" placeholder="Google Drive or Docs link loads here; other links are saved" inputmode="url" autocomplete="off"><button class="btn ghost sm" type="button" id="loadLink">Load</button></div>
         <p class="hint" id="linkMsg" aria-live="polite"></p>
         <label class="f" for="caption">Caption or ad text</label>
         <textarea id="caption" placeholder="Paste the caption, headline or ad copy. English, Bangla or both."></textarea>
@@ -748,20 +748,11 @@ async function loadDrive(k) {
   } catch (e) { linkMsg(mcpErr(e), true); return false; }
 }
 async function loadYouTube(id) {
-  if (!S.sample || !S.web) { linkMsg('YouTube links need web search, which isn\'t available in this view. Download the video and drop it in.', true); return false; }
-  linkMsg('Looking up the video\'s title and description…');
-  try {
-    const out = await S.sample.json(`Use web search to find the YouTube video with ID "${id}" (https://www.youtube.com/watch?v=${id}). Report only what you actually find for this exact video ID. Reply with JSON only: {"found":true|false,"title":"","channel":"","description":"the full description text as published","spoken_summary":"what is said in the video, only if a transcript or reliable summary was found, else empty"}`, { webSearch: true, modelTier: 'default' });
-    if (!out || !out.found || !out.title) { linkMsg('Web search could not find this video. It may be private or new. Download it and drop it in, and paste its description.', true); return false; }
-    const cap = [String(out.title), String(out.description || '')].filter(Boolean).join('\n\n');
-    $('#caption').value = cap; $('#caption').dispatchEvent(new Event('input', { bubbles: true }));
-    if (out.spoken_summary) { $('#transcript').value = String(out.spoken_summary); $('#transcript').dispatchEvent(new Event('input', { bubbles: true })); }
-    if (S.plat === 'both') $('#segPlat button[data-v=google]').click();
-    linkMsg(`Found "${out.title}"${out.channel ? ' by ' + out.channel : ''} by web search. Check the text below is right. The video's pictures aren't loaded; download the video and drop it in to check them too.`);
-    return true;
-  } catch (e) {
-    linkMsg(e && e.code === 'rate_limited' ? 'Search is busy. Try again in a minute.' : 'Could not look up this video. Download it and drop it in.', true); return false;
-  }
+  // Web search cannot reliably match a video ID, and the page cannot reach YouTube, so guide instead of guessing.
+  if (S.plat === 'both') $('#segPlat button[data-v=google]').click();
+  linkMsg('YouTube doesn\'t let this page read videos. 1) On YouTube, open the description (…more), copy it and paste it into the caption box. 2) To check the pictures too, download the video (YouTube Studio → ⋮ → Download, for Este\'s own channel) and drop it in above. The link is saved with the check.', true);
+  $('#caption').focus();
+  return false;
 }
 $('#loadLink').onclick = () => loadLink();
 $('#postLink').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); loadLink(); } });
