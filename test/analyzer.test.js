@@ -97,3 +97,19 @@ test('AI output schema requires every property (structured outputs)', () => {
   assert.deepEqual([...item.required].sort(), Object.keys(item.properties).sort());
   assert.equal(item.additionalProperties, false);
 });
+
+test('Bangla Botox ad in Bangladesh is danger', () => {
+  const r = analyze({ text: 'এই সপ্তাহে বোটক্স অফার! ৩০% ছাড়', platform: 'meta', contentType: 'ad', region: 'BD' }, ruleset);
+  assert.equal(r.findings.find((x) => x.id === 'rx-botox-brand').severity, 'danger');
+  assert.ok(ids(r).includes('aggressive-pricing'));
+});
+
+test('Bangla guarantee, safety and before/after claims are found', () => {
+  const r = analyze({ text: 'গ্যারান্টি সহ ফলাফল, ১০০% নিরাপদ, পার্শ্বপ্রতিক্রিয়া নেই। আগে ও পরে দেখুন', platform: 'both', contentType: 'post' }, ruleset);
+  for (const id of ['guaranteed-results', 'safety-claims', 'before-after-text']) assert.ok(ids(r).includes(id), id);
+});
+
+test('skin whitening is medium in posts, high in ads, in English and Bangla', () => {
+  assert.equal(analyze({ text: 'Get fairer skin with our whitening drip', platform: 'meta', contentType: 'post' }, ruleset).findings.find((f) => f.id === 'skin-whitening').severity, 'medium');
+  assert.equal(analyze({ text: 'ত্বক ফর্সা করুন মাত্র ৩ সেশনে', platform: 'meta', contentType: 'ad' }, ruleset).findings.find((f) => f.id === 'skin-whitening').severity, 'high');
+});

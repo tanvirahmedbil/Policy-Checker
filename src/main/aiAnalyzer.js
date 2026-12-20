@@ -43,7 +43,9 @@ Severity scale:
 
 Rules for your review:
 - Organic posts are judged against Community Standards and local law; paid ads against the stricter Advertising Standards / Ads policies. Say which applies.
-- Consider the clinic's region for local law (e.g. UK/EU/Australia ban advertising prescription-only medicines such as botulinum toxin to the public).
+- Consider the clinic's region for local law (e.g. UK/EU/Australia ban advertising prescription-only medicines such as botulinum toxin to the public; in Bangladesh the Drugs and Cosmetics Act 2023 restricts medicine advertising without DGDA approval).
+- Content may be in Bangla (Bengali), English or a mix. Review it in its own language, quote evidence in the original words, and write explanations and fixes in English (give a suggested rewrite in the same language as the post).
+- Skin whitening / fairness claims count as negative self-perception and are a common issue in South Asia.
 - Quote the exact words or describe the exact part of the image in "evidence".
 - Only report real issues. If the content is fine, return an empty violations list and overall_risk "none".
 - Give a concrete rewrite or fix for each violation.

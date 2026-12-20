@@ -81,4 +81,4 @@ async function runScan(source, options, creds, deps) {
   return { method, contentType, platform, posts, summary: summarizeScan(posts) };
 }
 
-module.exports = { runScan, chooseMethod, summarizeScan, summarize };
+module.exports = { runScan, chooseMethod, summarizeScan, summarize, fetchViaApi };

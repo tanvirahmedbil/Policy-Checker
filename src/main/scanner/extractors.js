@@ -50,13 +50,27 @@ const IG_POST = `(() => {
 const YT_COLLECT_LINKS = `(() => [...new Set([...document.querySelectorAll('a#video-title-link, a#video-title, a#thumbnail, ytd-rich-grid-media a[href*="watch"], a[href*="/shorts/"]')]
   .map((a) => a.href).filter((h) => /watch\\?v=|\\/shorts\\//.test(h)).map((h) => h.split('&')[0]))])()`;
 
-const YT_VIDEO = `(() => {
-  const d = (window.ytInitialPlayerResponse && window.ytInitialPlayerResponse.videoDetails) || {};
+const YT_VIDEO = `(async () => {
+  const pr = window.ytInitialPlayerResponse || {};
+  const d = pr.videoDetails || {};
   const meta = (n) => (document.querySelector('meta[property="' + n + '"]') || document.querySelector('meta[name="' + n + '"]') || {}).content || '';
   const title = d.title || meta('og:title') || document.title;
   const description = d.shortDescription || meta('og:description') || meta('description');
-  const micro = window.ytInitialPlayerResponse && window.ytInitialPlayerResponse.microformat && window.ytInitialPlayerResponse.microformat.playerMicroformatRenderer;
-  return { caption: (title + '\\n\\n' + description).trim(), imageUrl: meta('og:image'), date: micro ? micro.publishDate || '' : '' };
+  const micro = pr.microformat && pr.microformat.playerMicroformatRenderer;
+  // Spoken words: read the video's caption track (uploaded captions first, then auto-generated). Best effort.
+  let transcript = '';
+  try {
+    const tracks = (((pr.captions || {}).playerCaptionsTracklistRenderer || {}).captionTracks) || [];
+    const track = tracks.find((t) => t.kind !== 'asr') || tracks[0];
+    if (track && track.baseUrl) {
+      const res = await fetch(track.baseUrl + '&fmt=json3', { credentials: 'include' });
+      const json = await res.json();
+      transcript = (json.events || []).map((e) => (e.segs || []).map((x) => x.utf8).join('')).join(' ').replace(/\\s+/g, ' ').trim().slice(0, 15000);
+    }
+  } catch (e) { /* no captions available */ }
+  let caption = (title + '\\n\\n' + description).trim();
+  if (transcript) caption += '\\n\\nSpoken in the video (captions):\\n' + transcript;
+  return { caption, imageUrl: meta('og:image'), date: micro ? micro.publishDate || '' : '', hasTranscript: Boolean(transcript) };
 })()`;
 
 // Meta Ad Library: each ad card shows "Library ID: …". Climb from that label to the card.

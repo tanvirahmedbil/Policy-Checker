@@ -100,6 +100,47 @@ function renderImages() {
   list.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { images.splice(Number(b.dataset.i), 1); renderImages(); }));
 }
 
+// ---------- Load from link ----------
+function setLinkStatus(text, kind) {
+  const el = $('#link-status');
+  el.textContent = text;
+  el.className = kind || 'muted';
+}
+
+async function loadFromLink() {
+  const url = $('#link-url').value.trim();
+  if (!url) { toast('Paste a link first.'); return; }
+  const btn = $('#link-load');
+  btn.disabled = true;
+  setLinkStatus('Loading… (a window may open if the site asks you to log in)');
+  try {
+    const r = await api.importFromLink(url);
+    if (!r.ok) { setLinkStatus(r.error, 'err'); return; }
+    const text = $('#content-text');
+    if (r.caption) {
+      if (text.value.trim() && !confirm('Replace the text already in the box with the loaded caption?')) {
+        text.value = `${text.value.trim()}\n\n${r.caption}`;
+      } else {
+        text.value = r.caption;
+      }
+    }
+    if (r.image) { images = images.concat([r.image]).slice(0, 10); renderImages(); }
+    if (r.platform && r.platform !== 'both') $('#platform').value = r.platform;
+    const got = [r.caption ? 'caption' : '', r.image ? 'image' : ''].filter(Boolean).join(' and ') || 'nothing';
+    const aiNote = r.image && !$('#use-ai').checked ? ' Tick "Deep AI review" to have the image checked.' : '';
+    setLinkStatus(`Loaded ${got} from ${r.label}. ${(r.notes || []).join(' ')}${aiNote}`.trim(), 'ok');
+  } catch (err) {
+    setLinkStatus(cleanErr(err), 'err');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+$('#link-load').addEventListener('click', loadFromLink);
+$('#link-url').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); loadFromLink(); } });
+document.querySelectorAll('[data-login]').forEach((b) => b.addEventListener('click', () => api.openLogin(b.dataset.login)));
+api.onImportEvent((ev) => { if (ev.type === 'login-required') setLinkStatus('Please log in in the window that opened. Loading continues after you log in.'); });
+
 $('#add-images').addEventListener('click', async () => {
   const picked = await api.pickImages();
   const bad = picked.filter((p) => p.error);

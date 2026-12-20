@@ -39,6 +39,13 @@ function detectSource(rawUrl) {
     const base = `https://www.youtube.com/${parts.slice(0, parts[0].startsWith('@') ? 1 : 2).join('/')}`;
     return { kind: 'youtube-channel', platform: 'google', contentType: 'post', url: `${base}/videos`, channel, label: `YouTube: ${parts[0].startsWith('@') ? parts[0] : parts[1]}` };
   }
+  if (host === 'drive.google.com' || host === 'docs.google.com') {
+    const id = (parts[0] === 'file' || parts[0] === 'document' || parts[0] === 'presentation' || parts[0] === 'spreadsheets') && parts[1] === 'd' ? parts[2] : url.searchParams.get('id');
+    if (parts[0] === 'drive' && parts.includes('folders')) return { kind: 'drive-folder', platform: 'both', contentType: 'post', url: href, label: 'Google Drive folder' };
+    if (host === 'docs.google.com' && parts[0] === 'document' && id) return { kind: 'google-doc', platform: 'both', contentType: 'post', url: href, fileId: id, label: 'Google Doc' };
+    if (host === 'drive.google.com' && id) return { kind: 'drive-file', platform: 'both', contentType: 'post', url: href, fileId: id, label: 'Google Drive file' };
+    return { kind: 'invalid' };
+  }
   return { kind: 'website', platform: 'both', contentType: 'ad', url: href, label: `Web page: ${host}` };
 }
 

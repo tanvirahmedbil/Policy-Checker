@@ -62,9 +62,25 @@
                 <option value="CA">Canada</option>
                 <option value="AU">Australia</option>
                 <option value="UAE">UAE / Gulf</option>
-                <option value="OTHER">Other</option>
+                <option value="BD">Bangladesh</option><option value="OTHER">Other</option>
               </select>
             </label>
+          </div>
+
+          <div class="field">
+            <span class="field-title">Load from link <em class="muted">(optional: YouTube video, Facebook / Instagram post, Google Drive file or Google Doc)</em></span>
+            <div class="link-row">
+              <input id="link-url" type="url" placeholder="https://www.youtube.com/watch?v=…  or  https://drive.google.com/file/d/…" />
+              <button type="button" id="link-load" class="btn ghost">Load</button>
+            </div>
+            <div class="link-foot small">
+              <span id="link-status" class="muted"></span>
+              <span class="push-right muted">Private post or file?
+                <button type="button" class="linkish" data-login="google">Log in to Google</button> ·
+                <button type="button" class="linkish" data-login="facebook">Facebook</button> ·
+                <button type="button" class="linkish" data-login="instagram">Instagram</button>
+              </span>
+            </div>
           </div>
 
           <label class="field">
@@ -138,7 +154,7 @@
           <label class="field"><span>Clinic region</span>
             <select id="scan-region">
               <option value="UK">United Kingdom</option><option value="EU">European Union</option><option value="US">United States</option>
-              <option value="CA">Canada</option><option value="AU">Australia</option><option value="UAE">UAE / Gulf</option><option value="OTHER">Other</option>
+              <option value="CA">Canada</option><option value="AU">Australia</option><option value="UAE">UAE / Gulf</option><option value="BD">Bangladesh</option><option value="OTHER">Other</option>
             </select>
           </label>
           <label class="field"><span>Method</span>
@@ -216,7 +232,7 @@
           <label class="field"><span>Default region</span>
             <select id="set-region">
               <option value="UK">United Kingdom</option><option value="EU">European Union</option><option value="US">United States</option>
-              <option value="CA">Canada</option><option value="AU">Australia</option><option value="UAE">UAE / Gulf</option><option value="OTHER">Other</option>
+              <option value="CA">Canada</option><option value="AU">Australia</option><option value="UAE">UAE / Gulf</option><option value="BD">Bangladesh</option><option value="OTHER">Other</option>
             </select>
           </label>
           <label class="field"><span>Default platform</span>

@@ -155,14 +155,18 @@ class BrowserScanner {
 }
 
 // Downloads an image through the same logged-in session so the AI can look at it.
-async function downloadImage(session, url, maxBytes = 5 * 1024 * 1024) {
+// `normalize(buf, type)` (optional) shrinks big images; without it images over 5 MB are skipped.
+async function downloadImage(session, url, { normalize = null, maxRawBytes = 25 * 1024 * 1024 } = {}) {
   if (!url || !/^https?:/.test(url)) return null;
   const res = await session.fetch(url);
   if (!res.ok) return null;
-  const type = (res.headers.get('content-type') || '').split(';')[0].trim();
+  const type = (res.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
   if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(type)) return null;
+  const declared = Number(res.headers.get('content-length') || 0);
+  if (declared > maxRawBytes) return null;
   const buf = Buffer.from(await res.arrayBuffer());
-  if (buf.length > maxBytes) return null;
+  if (normalize) return normalize(buf, type);
+  if (buf.length > 5 * 1024 * 1024) return null;
   return { mediaType: type, data: buf.toString('base64') };
 }
 

@@ -12,7 +12,8 @@ For each piece of content it shows:
 
 | Feature | How it works |
 |---|---|
-| Rule checks (offline, free) | 19 rules written for aesthetic clinics: prescription medicines (Botox, GLP-1 "skinny jabs"), personal attributes ("your wrinkles"), before/after, guaranteed results, safety claims, nudity, graphic content, minors, discounts, editorial, and more. Severity changes by **post vs ad** and by **region** (e.g. Botox ads are *Danger* in the UK/EU/AU). |
+| Rule checks (offline, free) | 20 rules written for aesthetic clinics: prescription medicines (Botox, GLP-1 "skinny jabs"), personal attributes ("your wrinkles"), skin whitening / fairness, before/after, guaranteed results, safety claims, nudity, graphic content, minors, discounts, editorial, and more. Works on **English and Bangla** text. Severity changes by **post vs ad** and by **region** (e.g. Botox ads are *Danger* in the UK/EU/AU and Bangladesh). |
+| Load from link | On the Check page, paste a **YouTube video**, **Facebook / Instagram post**, **Google Drive file** (image or video) or **Google Doc** link. The caption, image and (for YouTube) the spoken words from the video captions are loaded for checking. |
 | Image checklist | Tick what the image shows (before/after, body close-up, needles, nudity, product vial, minor). |
 | Ad audience checks | Flags under-18 targeting and health-based audiences. |
 | Deep AI review (optional) | Sends the text and images to Claude, with the latest downloaded policy text, for context-aware review. Needs an Anthropic API key; the key is stored encrypted with the OS keychain. |
@@ -99,8 +100,21 @@ data/rules.json            Rule set
 data/policy-sources.json   Official policy pages to watch
 ```
 
+## Load from link
+
+| Link | What is loaded |
+|---|---|
+| YouTube video or Short | Title, description, spoken words (from the video's captions, if it has any) and thumbnail. Platform is set to Google. |
+| Facebook / Instagram post | Caption and image. Platform is set to Meta. |
+| Google Drive file | The image, or the preview picture of a video. Paste the caption yourself. |
+| Google Doc | The document text becomes the caption. |
+
+Private files and posts: share them as "Anyone with the link can view", or press **Log in to Google / Facebook / Instagram** under the link box once. Drive folders are not supported; copy the link of one file. Images are checked by the Deep AI review; large images are shrunk automatically.
+
 ## Limits
 
 - This is a screening tool, not legal advice. Always confirm with the official policy page linked in each finding.
+- Bangla rules use common spellings; the AI review catches other wordings.
+- A Drive video is checked by its preview picture only, not every frame.
 - Rule checks read text only. Images are analysed only by the AI review, or by the checklist you tick.
 - Some policy URLs (especially Meta sub-pages) may move. The app shows an error next to any page it cannot read; fix the URL in **Settings → Policy sources**.

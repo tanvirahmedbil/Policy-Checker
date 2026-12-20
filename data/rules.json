@@ -1,233 +1,878 @@
 {
-  "version": "2026.12.20",
+  "version": "2026.12.20.2",
   "updated": "2026-12-20",
   "notice": "Built-in rules are a screening aid written from the published Meta Advertising Standards, Meta Community Standards and Google Ads policies. They are not legal advice and do not replace the official policy text. Always confirm against the official pages linked in each finding.",
-  "severityLevels": ["low", "medium", "high", "danger"],
+  "severityLevels": [
+    "low",
+    "medium",
+    "high",
+    "danger"
+  ],
   "rules": [
     {
       "id": "rx-botox-brand",
       "title": "Prescription-only medicine named or promoted (botulinum toxin)",
-      "platforms": ["meta", "google"],
-      "contentTypes": ["post", "ad"],
-      "severity": { "post": "medium", "ad": "high" },
-      "regionSeverity": { "UK": "danger", "EU": "danger", "AU": "danger", "UAE": "danger" },
-      "patterns": ["\\bbotox\\b", "\\bbotulinum\\b", "\\bdysport\\b", "\\bxeomin\\b", "\\bazzalure\\b", "\\bbocouture\\b", "\\bjeuveau\\b", "\\bdaxxify\\b", "\\bletybo\\b", "\\bbotulax\\b", "\\bneurotoxins?\\b", "\\bbaby\\s*botox\\b", "\\bbro-?tox\\b"],
-      "policy": { "name": "Meta: Drugs & pharmaceuticals (prescription drugs) / Google Ads: Healthcare and medicines", "url": "https://support.google.com/adspolicy/answer/176031" },
-      "note": "Botulinum toxin is a prescription-only medicine. Meta only allows prescription-drug ads from advertisers with LegitScript certification and Meta's written permission, in permitted countries. Google restricts prescription-drug terms in ad text and landing pages to certified advertisers in a few countries (e.g. US, Canada, New Zealand). In the UK, EU, Australia and many other markets it is illegal to advertise prescription-only medicines to the public at all, whatever the platform allows.",
+      "platforms": [
+        "meta",
+        "google"
+      ],
+      "contentTypes": [
+        "post",
+        "ad"
+      ],
+      "severity": {
+        "post": "medium",
+        "ad": "high"
+      },
+      "regionSeverity": {
+        "UK": "danger",
+        "EU": "danger",
+        "AU": "danger",
+        "UAE": "danger",
+        "BD": "danger"
+      },
+      "patterns": [
+        "\\bbotox\\b",
+        "\\bbotulinum\\b",
+        "\\bdysport\\b",
+        "\\bxeomin\\b",
+        "\\bazzalure\\b",
+        "\\bbocouture\\b",
+        "\\bjeuveau\\b",
+        "\\bdaxxify\\b",
+        "\\bletybo\\b",
+        "\\bbotulax\\b",
+        "\\bneurotoxins?\\b",
+        "\\bbaby\\s*botox\\b",
+        "\\bbro-?tox\\b",
+        "বোটক্স",
+        "বটক্স",
+        "বোটুলিনাম"
+      ],
+      "policy": {
+        "name": "Meta: Drugs & pharmaceuticals (prescription drugs) / Google Ads: Healthcare and medicines",
+        "url": "https://support.google.com/adspolicy/answer/176031"
+      },
+      "note": "Botulinum toxin is a prescription-only medicine. Meta only allows prescription-drug ads from advertisers with LegitScript certification and Meta's written permission, in permitted countries. Google restricts prescription-drug terms in ad text and landing pages to certified advertisers in a few countries (e.g. US, Canada, New Zealand). In the UK, EU, Australia and many other markets it is illegal to advertise prescription-only medicines to the public at all, whatever the platform allows. In Bangladesh, the Drugs and Cosmetics Act 2023 restricts advertising medicines to the public; advertising needs approval from the Directorate General of Drug Administration (DGDA).",
       "fix": "Remove the brand / drug name. Promote the consultation and the concern instead, e.g. 'Book a consultation for fine lines and wrinkles' or 'anti-wrinkle consultation'. Do not use 'anti-wrinkle injections' as a disguised drug name in regions where regulators treat that as promotion of a POM."
     },
     {
       "id": "rx-weightloss-injections",
       "title": "Prescription weight-loss medicine promoted (GLP-1 / 'skinny jabs')",
-      "platforms": ["meta", "google"],
-      "contentTypes": ["post", "ad"],
-      "severity": { "post": "high", "ad": "danger" },
-      "patterns": ["\\bsemaglutide\\b", "\\btirzepatide\\b", "\\bliraglutide\\b", "\\bozempic\\b", "\\bwegovy\\b", "\\bmounjaro\\b", "\\bzepbound\\b", "\\bsaxenda\\b", "\\bglp-?1\\b", "\\bskinny\\s*jabs?\\b", "\\bfat\\s*jabs?\\b", "\\bweight\\s*loss\\s*(jab|injection|shot)s?\\b"],
-      "policy": { "name": "Meta: Drugs & pharmaceuticals + Health and wellness / Google Ads: Healthcare and medicines", "url": "https://support.google.com/adspolicy/answer/176031" },
+      "platforms": [
+        "meta",
+        "google"
+      ],
+      "contentTypes": [
+        "post",
+        "ad"
+      ],
+      "severity": {
+        "post": "high",
+        "ad": "danger"
+      },
+      "patterns": [
+        "\\bsemaglutide\\b",
+        "\\btirzepatide\\b",
+        "\\bliraglutide\\b",
+        "\\bozempic\\b",
+        "\\bwegovy\\b",
+        "\\bmounjaro\\b",
+        "\\bzepbound\\b",
+        "\\bsaxenda\\b",
+        "\\bglp-?1\\b",
+        "\\bskinny\\s*jabs?\\b",
+        "\\bfat\\s*jabs?\\b",
+        "\\bweight\\s*loss\\s*(jab|injection|shot)s?\\b",
+        "ওজেম্পিক",
+        "সেমাগ্লুটাইড",
+        "মৌনজারো",
+        "ওজন কমানোর (ইনজেকশন|ইঞ্জেকশন)"
+      ],
+      "policy": {
+        "name": "Meta: Drugs & pharmaceuticals + Health and wellness / Google Ads: Healthcare and medicines",
+        "url": "https://support.google.com/adspolicy/answer/176031"
+      },
       "note": "GLP-1 medicines are prescription-only. Both platforms actively enforce against ads for them, and many regulators (UK MHRA/ASA, Australia TGA) have taken action against clinics promoting 'skinny jabs'. Weight-loss ads on Meta must also be restricted to 18+.",
       "fix": "Remove drug names and 'jab' wording. Promote a medically supervised weight-management consultation, without naming medicines or promising results."
     },
     {
       "id": "rx-other-pom",
       "title": "Other prescription-only medicine named",
-      "platforms": ["meta", "google"],
-      "contentTypes": ["post", "ad"],
-      "severity": { "post": "medium", "ad": "high" },
-      "regionSeverity": { "UK": "danger", "EU": "danger", "AU": "danger" },
-      "patterns": ["\\btretinoin\\b", "\\bisotretinoin\\b", "\\baccutane\\b", "\\broaccutane\\b", "\\bhyaluronidase\\b", "\\bhylase\\b", "\\bfinasteride\\b", "\\bminoxidil\\s+tablets?\\b", "\\blidocaine\\s+injection\\b", "\\bglutathione\\s+(drip|injection|iv)\\b", "\\bnad\\+?\\s+(drip|iv|injection)\\b", "\\bb12\\s+(shot|injection|jab)s?\\b", "\\bpolynucleotides?\\b"],
-      "policy": { "name": "Meta: Drugs & pharmaceuticals / Google Ads: Healthcare and medicines", "url": "https://support.google.com/adspolicy/answer/176031" },
+      "platforms": [
+        "meta",
+        "google"
+      ],
+      "contentTypes": [
+        "post",
+        "ad"
+      ],
+      "severity": {
+        "post": "medium",
+        "ad": "high"
+      },
+      "regionSeverity": {
+        "UK": "danger",
+        "EU": "danger",
+        "AU": "danger",
+        "BD": "danger"
+      },
+      "patterns": [
+        "\\btretinoin\\b",
+        "\\bisotretinoin\\b",
+        "\\baccutane\\b",
+        "\\broaccutane\\b",
+        "\\bhyaluronidase\\b",
+        "\\bhylase\\b",
+        "\\bfinasteride\\b",
+        "\\bminoxidil\\s+tablets?\\b",
+        "\\blidocaine\\s+injection\\b",
+        "\\bglutathione\\s+(drip|injection|iv)\\b",
+        "\\bnad\\+?\\s+(drip|iv|injection)\\b",
+        "\\bb12\\s+(shot|injection|jab)s?\\b",
+        "\\bpolynucleotides?\\b",
+        "গ্লুটাথিয়ন\\s*(ইনজেকশন|ইঞ্জেকশন|ড্রিপ|আইভি)",
+        "গ্লুটাথায়োন\\s*(ইনজেকশন|ইঞ্জেকশন|ড্রিপ|আইভি)"
+      ],
+      "policy": {
+        "name": "Meta: Drugs & pharmaceuticals / Google Ads: Healthcare and medicines",
+        "url": "https://support.google.com/adspolicy/answer/176031"
+      },
       "note": "These products are prescription-only or medicinal in many markets (IV drips and injectables can also be treated as unapproved substances). Naming them in ads usually triggers disapproval and may break local medicines law.",
       "fix": "Remove the product name. Talk about the consultation and the skin or hair concern instead."
     },
     {
       "id": "personal-attributes",
       "title": "Asserts or implies the viewer's personal attributes",
-      "platforms": ["meta"],
-      "contentTypes": ["ad"],
+      "platforms": [
+        "meta"
+      ],
+      "contentTypes": [
+        "ad"
+      ],
       "severity": "high",
-      "patterns": ["\\b(are|do|did|have|has)\\s+you(r)?\\b[^.?!]{0,60}\\b(wrinkles?|fine lines?|double chin|cellulite|acne|scars?|fat|overweight|saggy|sagging|thin lips?|hair loss|bald(ing)?|stretch marks?|pigmentation|dark circles|jowls?|crow'?s feet|insecure|self-conscious|ashamed|embarrassed|ugly|old)\\b", "\\byour\\s+(wrinkles?|fine lines?|double chin|cellulite|acne|acne scars|fat|belly fat|love handles|saggy skin|thin lips|hair loss|bald spot|stretch marks|dark circles|jowls|crow'?s feet|flaws?|imperfections|aging skin|ageing skin)\\b", "\\b(tired|sick|fed up)\\s+of\\s+(your|looking|being)\\b", "\\bhate\\s+your\\b", "\\bstruggling\\s+with\\s+(your\\s+)?(weight|acne|wrinkles|hair loss)\\b", "\\bover\\s+(30|35|40|45|50|60)\\??\\b", "\\bin\\s+your\\s+(30s|40s|50s|60s)\\b"],
-      "policy": { "name": "Meta Advertising Standards: Personal attributes", "url": "https://transparency.meta.com/policies/ad-standards/" },
+      "patterns": [
+        "\\b(are|do|did|have|has)\\s+you(r)?\\b[^.?!]{0,60}\\b(wrinkles?|fine lines?|double chin|cellulite|acne|scars?|fat|overweight|saggy|sagging|thin lips?|hair loss|bald(ing)?|stretch marks?|pigmentation|dark circles|jowls?|crow'?s feet|insecure|self-conscious|ashamed|embarrassed|ugly|old)\\b",
+        "\\byour\\s+(wrinkles?|fine lines?|double chin|cellulite|acne|acne scars|fat|belly fat|love handles|saggy skin|thin lips|hair loss|bald spot|stretch marks|dark circles|jowls|crow'?s feet|flaws?|imperfections|aging skin|ageing skin)\\b",
+        "\\b(tired|sick|fed up)\\s+of\\s+(your|looking|being)\\b",
+        "\\bhate\\s+your\\b",
+        "\\bstruggling\\s+with\\s+(your\\s+)?(weight|acne|wrinkles|hair loss)\\b",
+        "\\bover\\s+(30|35|40|45|50|60)\\??\\b",
+        "\\bin\\s+your\\s+(30s|40s|50s|60s)\\b",
+        "আপনার\\s+(মুখের\\s+|ত্বকের\\s+)?(দাগ|ব্রণ|বলিরেখা|মেদ|চুল পড়া|কালো দাগ|ভুঁড়ি|ডাবল চিন)",
+        "আপনি কি\\s+[^?।]{0,40}(দাগ|ব্রণ|বলিরেখা|মেদ|চুল পড়া|মোটা)"
+      ],
+      "policy": {
+        "name": "Meta Advertising Standards: Personal attributes",
+        "url": "https://transparency.meta.com/policies/ad-standards/"
+      },
       "note": "Meta ads must not assert or imply personal attributes of the person seeing the ad, including physical or mental health conditions, age or appearance. Phrases like 'your wrinkles' or 'Do you hate your double chin?' are among the most common reasons aesthetic clinic ads are rejected.",
       "fix": "Speak about the treatment or about people in general, not 'you'. E.g. change 'Get rid of your double chin' to 'Chin contouring treatments available' or 'Our clients choose jawline treatments to…'."
     },
     {
       "id": "negative-self-image",
       "title": "Negative self-perception / body shaming language",
-      "platforms": ["meta", "google"],
-      "contentTypes": ["post", "ad"],
-      "severity": { "post": "medium", "ad": "high" },
-      "patterns": ["\\b(ugly|hideous|gross|disgusting|unattractive|embarrassing|shameful)\\b", "\\b(flaws?|imperfections?)\\b", "\\bmuffin\\s*top\\b", "\\bbingo\\s*wings?\\b", "\\bturkey\\s*neck\\b", "\\bchubby\\b", "\\bfat\\s+(rolls?|belly|arms)\\b", "\\bfix\\s+(your|those|the)\\s+(face|body|nose|lips|chin)\\b", "\\bhide\\s+(your|those)\\b", "\\bfeel\\s+(confident|beautiful)\\s+again\\b", "\\bperfect\\s+(body|face|skin|nose|lips)\\b", "\\bdream\\s+body\\b", "\\bbeach\\s*body\\b"],
-      "policy": { "name": "Meta: Health and wellness (negative self-perception) / Google: Inappropriate content", "url": "https://transparency.meta.com/policies/ad-standards/" },
+      "platforms": [
+        "meta",
+        "google"
+      ],
+      "contentTypes": [
+        "post",
+        "ad"
+      ],
+      "severity": {
+        "post": "medium",
+        "ad": "high"
+      },
+      "patterns": [
+        "\\b(ugly|hideous|gross|disgusting|unattractive|embarrassing|shameful)\\b",
+        "\\b(flaws?|imperfections?)\\b",
+        "\\bmuffin\\s*top\\b",
+        "\\bbingo\\s*wings?\\b",
+        "\\bturkey\\s*neck\\b",
+        "\\bchubby\\b",
+        "\\bfat\\s+(rolls?|belly|arms)\\b",
+        "\\bfix\\s+(your|those|the)\\s+(face|body|nose|lips|chin)\\b",
+        "\\bhide\\s+(your|those)\\b",
+        "\\bfeel\\s+(confident|beautiful)\\s+again\\b",
+        "\\bperfect\\s+(body|face|skin|nose|lips)\\b",
+        "\\bdream\\s+body\\b",
+        "\\bbeach\\s*body\\b"
+      ],
+      "policy": {
+        "name": "Meta: Health and wellness (negative self-perception) / Google: Inappropriate content",
+        "url": "https://transparency.meta.com/policies/ad-standards/"
+      },
       "note": "Meta's health and wellness standard does not allow ads that create negative self-perception to promote diet, weight loss or cosmetic products and procedures. Body-shaming wording is also a frequent reason for reduced delivery and user reports on organic posts.",
       "fix": "Use positive, neutral language about the treatment and its purpose. Avoid words that describe bodies as faulty."
     },
     {
+      "id": "skin-whitening",
+      "title": "Skin whitening / fairness claims",
+      "platforms": [
+        "meta",
+        "google"
+      ],
+      "contentTypes": [
+        "post",
+        "ad"
+      ],
+      "severity": {
+        "post": "medium",
+        "ad": "high"
+      },
+      "patterns": [
+        "\\bskin\\s*whiten(ing|er)\\b",
+        "\\bwhiten(ing)?\\s+(injection|drip|treatment|cream|facial)s?\\b",
+        "\\bfair(er)?\\s+skin\\b",
+        "\\bfairness\\b",
+        "\\bskin\\s+lighten(ing|er)\\b",
+        "\\bbleach(ing)?\\s+(skin|face|body)\\b",
+        "\\bget\\s+fair(er)?\\b",
+        "\\bglass\\s+skin\\s+(injection|drip)s?\\b",
+        "ফর্সা",
+        "হোয়াইটেনিং",
+        "ফেয়ারনেস",
+        "রং\\s*(উজ্জ্বল|সাদা|ফর্সা)",
+        "গায়ের\\s*রং",
+        "ত্বক\\s*সাদা"
+      ],
+      "policy": {
+        "name": "Meta: Health and wellness (negative self-perception) / Google Ads: Misrepresentation and Healthcare",
+        "url": "https://transparency.meta.com/policies/ad-standards/"
+      },
+      "note": "Promoting lighter or 'fairer' skin as better is treated as creating negative self-perception and can be seen as discriminatory. Whitening injections and drips (e.g. high-dose glutathione) are also unapproved for this use in many countries, including warnings from regulators in South Asia.",
+      "fix": "Talk about even skin tone, hydration or treating pigmentation under medical advice, without suggesting lighter skin is more attractive. Do not promote whitening injections or drips."
+    },
+    {
       "id": "before-after-text",
       "title": "Before-and-after content",
-      "platforms": ["meta", "google"],
-      "contentTypes": ["post", "ad"],
-      "severity": { "post": "low", "ad": "high" },
-      "patterns": ["\\bbefore\\s*(&|and|\\+|/|-)?\\s*after\\b", "\\bb\\s*&\\s*a\\b", "\\bbefore\\s*/\\s*after\\b", "\\bresults?\\s+after\\s+(one|1|a single)\\s+(session|treatment)\\b", "\\btransformation\\s+(photo|pic|picture)s?\\b", "\\bswipe\\s+to\\s+see\\s+(the\\s+)?(results?|after)\\b"],
-      "policy": { "name": "Meta: Health and wellness (before-and-after images) / Google: Misrepresentation", "url": "https://transparency.meta.com/policies/ad-standards/" },
+      "platforms": [
+        "meta",
+        "google"
+      ],
+      "contentTypes": [
+        "post",
+        "ad"
+      ],
+      "severity": {
+        "post": "low",
+        "ad": "high"
+      },
+      "patterns": [
+        "\\bbefore\\s*(&|and|\\+|/|-)?\\s*after\\b",
+        "\\bb\\s*&\\s*a\\b",
+        "\\bbefore\\s*/\\s*after\\b",
+        "\\bresults?\\s+after\\s+(one|1|a single)\\s+(session|treatment)\\b",
+        "\\btransformation\\s+(photo|pic|picture)s?\\b",
+        "\\bswipe\\s+to\\s+see\\s+(the\\s+)?(results?|after)\\b",
+        "আগে\\s*(ও|এবং|-|/)\\s*পরে",
+        "বিফোর\\s*(অ্যান্ড|এন্ড|ও|-|/)?\\s*আফটার"
+      ],
+      "policy": {
+        "name": "Meta: Health and wellness (before-and-after images) / Google: Misrepresentation",
+        "url": "https://transparency.meta.com/policies/ad-standards/"
+      },
       "note": "Meta does not allow before-and-after images in ads for weight loss and many cosmetic procedures, nor images showing unexpected or unlikely results. Organic before/after posts are generally allowed but are often restricted if they show nudity, graphic medical detail, or unrealistic results, and some regulators (e.g. UK ASA) restrict them for medical treatments.",
       "fix": "For ads: remove before/after imagery; use a clinic, practitioner or lifestyle image instead. For organic posts: show only typical results, add 'Results vary', obtain written patient consent, avoid nudity and graphic detail."
     },
     {
       "id": "guaranteed-results",
       "title": "Guaranteed, permanent or unrealistic results",
-      "platforms": ["meta", "google"],
-      "contentTypes": ["post", "ad"],
-      "severity": { "post": "medium", "ad": "high" },
-      "patterns": ["\\bguarantee(d|s)?\\b", "\\b100\\s*%\\s*(results?|effective|success|satisfaction|safe)\\b", "\\bpermanent(ly)?\\s+(results?|fix|removal|solution)\\b", "\\bmiracle\\b", "\\bmagic(al)?\\b", "\\binstant(ly)?\\s+(results?|younger|slimmer|lift)\\b", "\\blook\\s+\\d+\\s+years\\s+younger\\b", "\\b(10|ten|20|twenty)\\s+years\\s+younger\\b", "\\bturn\\s+back\\s+(the\\s+)?(clock|time)\\b", "\\breverse\\s+(aging|ageing)\\b", "\\blose\\s+\\d+\\s*(kg|kgs|lbs?|pounds|inches|cm|dress sizes?)\\b", "\\bin\\s+(just\\s+)?\\d+\\s+(days?|weeks?)\\b[^.]{0,40}\\b(lose|results?|slimmer)\\b", "\\bno\\s+more\\s+(wrinkles|fat|cellulite|acne)\\b", "\\bget\\s+rid\\s+of\\b", "\\beliminate(s)?\\s+(wrinkles|fat|cellulite)\\b", "\\bcure(s|d)?\\b"],
-      "policy": { "name": "Meta: Unrealistic outcomes / Google Ads: Misrepresentation (unreliable claims)", "url": "https://support.google.com/adspolicy/answer/6020955" },
+      "platforms": [
+        "meta",
+        "google"
+      ],
+      "contentTypes": [
+        "post",
+        "ad"
+      ],
+      "severity": {
+        "post": "medium",
+        "ad": "high"
+      },
+      "patterns": [
+        "\\bguarantee(d|s)?\\b",
+        "\\b100\\s*%\\s*(results?|effective|success|satisfaction|safe)\\b",
+        "\\bpermanent(ly)?\\s+(results?|fix|removal|solution)\\b",
+        "\\bmiracle\\b",
+        "\\bmagic(al)?\\b",
+        "\\binstant(ly)?\\s+(results?|younger|slimmer|lift)\\b",
+        "\\blook\\s+\\d+\\s+years\\s+younger\\b",
+        "\\b(10|ten|20|twenty)\\s+years\\s+younger\\b",
+        "\\bturn\\s+back\\s+(the\\s+)?(clock|time)\\b",
+        "\\breverse\\s+(aging|ageing)\\b",
+        "\\blose\\s+\\d+\\s*(kg|kgs|lbs?|pounds|inches|cm|dress sizes?)\\b",
+        "\\bin\\s+(just\\s+)?\\d+\\s+(days?|weeks?)\\b[^.]{0,40}\\b(lose|results?|slimmer)\\b",
+        "\\bno\\s+more\\s+(wrinkles|fat|cellulite|acne)\\b",
+        "\\bget\\s+rid\\s+of\\b",
+        "\\beliminate(s)?\\s+(wrinkles|fat|cellulite)\\b",
+        "\\bcure(s|d)?\\b",
+        "গ্যারান্টি",
+        "গ্যারান্টেড",
+        "স্থায়ী সমাধান",
+        "স্থায়ীভাবে",
+        "ম্যাজিক",
+        "অলৌকিক",
+        "(১০|দশ|২০|বিশ)\\s*বছর\\s*(কম|তরুণ)",
+        "[০-৯0-9]+\\s*কেজি\\s*(পর্যন্ত\\s*)?ওজন\\s*(কম|কমান|কমবে)",
+        "চিরতরে"
+      ],
+      "policy": {
+        "name": "Meta: Unrealistic outcomes / Google Ads: Misrepresentation (unreliable claims)",
+        "url": "https://support.google.com/adspolicy/answer/6020955"
+      },
       "note": "Ads must not make claims of guaranteed, unrealistic or exaggerated results. Both platforms treat 'guaranteed results', specific weight-loss amounts and 'look 10 years younger' as misleading health claims.",
       "fix": "Replace with soft, accurate language: 'can help reduce the appearance of…', 'results vary from person to person', 'a consultation will tell you what is realistic for you'."
     },
     {
       "id": "safety-claims",
       "title": "Absolute safety / no-risk claims",
-      "platforms": ["meta", "google"],
-      "contentTypes": ["post", "ad"],
-      "severity": { "post": "medium", "ad": "high" },
-      "patterns": ["\\b(100\\s*%|completely|totally|perfectly)\\s+safe\\b", "\\bno\\s+(side\\s*effects?|risks?|downtime|pain|needles?)\\b", "\\brisk[-\\s]?free\\b", "\\bpain[-\\s]?free\\b", "\\bpainless\\b", "\\bzero\\s+(risk|pain|downtime|side effects)\\b", "\\bfda[-\\s]approved\\b", "\\bclinically\\s+proven\\b", "\\bdoctor\\s+recommended\\b", "\\bscientifically\\s+proven\\b"],
-      "policy": { "name": "Meta: Unrealistic outcomes / Google Ads: Misrepresentation", "url": "https://support.google.com/adspolicy/answer/6020955" },
+      "platforms": [
+        "meta",
+        "google"
+      ],
+      "contentTypes": [
+        "post",
+        "ad"
+      ],
+      "severity": {
+        "post": "medium",
+        "ad": "high"
+      },
+      "patterns": [
+        "\\b(100\\s*%|completely|totally|perfectly)\\s+safe\\b",
+        "\\bno\\s+(side\\s*effects?|risks?|downtime|pain|needles?)\\b",
+        "\\brisk[-\\s]?free\\b",
+        "\\bpain[-\\s]?free\\b",
+        "\\bpainless\\b",
+        "\\bzero\\s+(risk|pain|downtime|side effects)\\b",
+        "\\bfda[-\\s]approved\\b",
+        "\\bclinically\\s+proven\\b",
+        "\\bdoctor\\s+recommended\\b",
+        "\\bscientifically\\s+proven\\b",
+        "(১০০|100)\\s*%\\s*(নিরাপদ|কার্যকর|ফলাফল)",
+        "পার্শ্বপ্রতিক্রিয়া\\s*(নেই|ছাড়া|হীন)",
+        "পার্শ্বপ্রতিক্রিয়াহীন",
+        "ব্যথামুক্ত",
+        "ব্যথাহীন",
+        "কোনো ঝুঁকি নেই",
+        "সম্পূর্ণ নিরাপদ"
+      ],
+      "policy": {
+        "name": "Meta: Unrealistic outcomes / Google Ads: Misrepresentation",
+        "url": "https://support.google.com/adspolicy/answer/6020955"
+      },
       "note": "All medical and cosmetic procedures carry some risk. 'No side effects', 'painless' and 'completely safe' are treated as misleading. 'FDA approved' and 'clinically proven' are only acceptable when accurate for the exact product and indication, and must be supported on the landing page.",
       "fix": "Use 'minimal downtime', 'most clients describe mild discomfort', and link to a page explaining risks. Remove unproven approval claims."
     },
     {
       "id": "nudity-sexual",
       "title": "Sexual, suggestive or nudity-related wording",
-      "platforms": ["meta", "google"],
-      "contentTypes": ["post", "ad"],
-      "severity": { "post": "medium", "ad": "high" },
-      "patterns": ["\\bsexy\\b", "\\bsexier\\b", "\\bsex(ual)?\\s+(appeal|life|confidence|wellness)\\b", "\\bnaked\\b", "\\bnude\\b", "\\btopless\\b", "\\bboobs?\\b", "\\bbutt\\s*lift\\b", "\\bbooty\\b", "\\bbbl\\b", "\\bbrazilian\\s+butt\\b", "\\bvaginal\\s+(rejuvenation|tightening)\\b", "\\bo-?shot\\b", "\\bp-?shot\\b", "\\bintimate\\s+(area|rejuvenation|whitening)\\b", "\\blabiaplasty\\b", "\\bnipple\\b", "\\bcleavage\\b", "\\berectile\\b"],
-      "policy": { "name": "Meta: Adult nudity & sexual activity / Google Ads: Sexual content", "url": "https://support.google.com/adspolicy/answer/6023699" },
+      "platforms": [
+        "meta",
+        "google"
+      ],
+      "contentTypes": [
+        "post",
+        "ad"
+      ],
+      "severity": {
+        "post": "medium",
+        "ad": "high"
+      },
+      "patterns": [
+        "\\bsexy\\b",
+        "\\bsexier\\b",
+        "\\bsex(ual)?\\s+(appeal|life|confidence|wellness)\\b",
+        "\\bnaked\\b",
+        "\\bnude\\b",
+        "\\btopless\\b",
+        "\\bboobs?\\b",
+        "\\bbutt\\s*lift\\b",
+        "\\bbooty\\b",
+        "\\bbbl\\b",
+        "\\bbrazilian\\s+butt\\b",
+        "\\bvaginal\\s+(rejuvenation|tightening)\\b",
+        "\\bo-?shot\\b",
+        "\\bp-?shot\\b",
+        "\\bintimate\\s+(area|rejuvenation|whitening)\\b",
+        "\\blabiaplasty\\b",
+        "\\bnipple\\b",
+        "\\bcleavage\\b",
+        "\\berectile\\b"
+      ],
+      "policy": {
+        "name": "Meta: Adult nudity & sexual activity / Google Ads: Sexual content",
+        "url": "https://support.google.com/adspolicy/answer/6023699"
+      },
       "note": "Meta ads must not contain nudity, implied nudity or sexually suggestive content, including focus on individual body parts. Google restricts sexual content and sexual health / intimate-area procedures (limited serving, age and country restrictions). Organic posts with these terms are often age-restricted or reduced in distribution.",
       "fix": "Use clinical, neutral wording (e.g. 'body contouring', 'women's health consultation'). Images must be fully clothed and not zoomed in on body parts."
     },
     {
       "id": "graphic-medical",
       "title": "Graphic or shocking medical content",
-      "platforms": ["meta", "google"],
-      "contentTypes": ["post", "ad"],
-      "severity": { "post": "low", "ad": "medium" },
-      "patterns": ["\\bblood(y)?\\b", "\\bbruis(e|es|ing)\\b", "\\bswelling\\b", "\\bneedles?\\b", "\\bscalpel\\b", "\\bincision\\b", "\\bliposuction\\s+(video|footage)\\b", "\\bsurgery\\s+(video|footage)\\b", "\\blive\\s+(procedure|treatment|injecting)\\b", "\\bwatch\\s+(me|us)\\s+inject\\b", "\\bpus\\b", "\\bextraction\\s+video\\b", "\\bpimple\\s+popping\\b"],
-      "policy": { "name": "Meta: Violent & graphic content (sensitive medical) / Google Ads: Shocking content", "url": "https://support.google.com/adspolicy/answer/6015406" },
+      "platforms": [
+        "meta",
+        "google"
+      ],
+      "contentTypes": [
+        "post",
+        "ad"
+      ],
+      "severity": {
+        "post": "low",
+        "ad": "medium"
+      },
+      "patterns": [
+        "\\bblood(y)?\\b",
+        "\\bbruis(e|es|ing)\\b",
+        "\\bswelling\\b",
+        "\\bneedles?\\b",
+        "\\bscalpel\\b",
+        "\\bincision\\b",
+        "\\bliposuction\\s+(video|footage)\\b",
+        "\\bsurgery\\s+(video|footage)\\b",
+        "\\blive\\s+(procedure|treatment|injecting)\\b",
+        "\\bwatch\\s+(me|us)\\s+inject\\b",
+        "\\bpus\\b",
+        "\\bextraction\\s+video\\b",
+        "\\bpimple\\s+popping\\b"
+      ],
+      "policy": {
+        "name": "Meta: Violent & graphic content (sensitive medical) / Google Ads: Shocking content",
+        "url": "https://support.google.com/adspolicy/answer/6015406"
+      },
       "note": "Ads must not contain shocking or graphic content such as blood, open wounds or close-ups of needles going into skin. Organic posts with graphic medical footage can be covered with a warning screen or limited to adults.",
       "fix": "For ads, show the result, the clinic or the practitioner rather than the procedure. For posts, avoid close-ups of needles/blood and keep procedure videos non-graphic."
     },
     {
       "id": "minors",
       "title": "Content mentioning or aimed at minors",
-      "platforms": ["meta", "google"],
-      "contentTypes": ["post", "ad"],
-      "severity": { "post": "high", "ad": "danger" },
-      "patterns": ["\\bteens?\\b", "\\bteenagers?\\b", "\\bunder\\s*18s?\\b", "\\bstudents?\\s+(discount|offer|deal)\\b", "\\bprom\\b", "\\bschool\\s+(formal|dance|leavers)\\b", "\\b1[3-7]\\s*(year|yr)s?\\s*old\\b", "\\bkids?\\b", "\\bchildren\\b"],
-      "policy": { "name": "Meta: Health and wellness (18+ targeting for cosmetic procedures) / Google: Healthcare and medicines", "url": "https://transparency.meta.com/policies/ad-standards/" },
+      "platforms": [
+        "meta",
+        "google"
+      ],
+      "contentTypes": [
+        "post",
+        "ad"
+      ],
+      "severity": {
+        "post": "high",
+        "ad": "danger"
+      },
+      "patterns": [
+        "\\bteens?\\b",
+        "\\bteenagers?\\b",
+        "\\bunder\\s*18s?\\b",
+        "\\bstudents?\\s+(discount|offer|deal)\\b",
+        "\\bprom\\b",
+        "\\bschool\\s+(formal|dance|leavers)\\b",
+        "\\b1[3-7]\\s*(year|yr)s?\\s*old\\b",
+        "\\bkids?\\b",
+        "\\bchildren\\b",
+        "টিনএজ",
+        "কিশোর",
+        "স্কুলের",
+        "১৮ বছরের নিচে"
+      ],
+      "policy": {
+        "name": "Meta: Health and wellness (18+ targeting for cosmetic procedures) / Google: Healthcare and medicines",
+        "url": "https://transparency.meta.com/policies/ad-standards/"
+      },
       "note": "Ads for cosmetic procedures and weight loss must be targeted to people 18 or older on Meta. In many countries (e.g. England since 2021) it is illegal to give Botox or fillers for cosmetic purposes to under-18s. Mentioning teens or prom offers is a serious risk.",
       "fix": "Remove references to under-18s and set ad age targeting to 18+ (21+ is safer for injectables in some markets)."
     },
     {
       "id": "aggressive-pricing",
       "title": "Aggressive discounts / pressure tactics on medical treatments",
-      "platforms": ["meta", "google"],
-      "contentTypes": ["post", "ad"],
-      "severity": { "post": "low", "ad": "medium" },
-      "patterns": ["\\b(buy|book)\\s+one,?\\s+get\\s+one\\b", "\\bbogo(f)?\\b", "\\b\\d{2}\\s*%\\s*off\\b", "\\bhalf\\s+price\\b", "\\bfree\\s+(syringe|ml|filler|botox|treatment|session|area)\\b", "\\blimited\\s+time\\s+only\\b", "\\btoday\\s+only\\b", "\\bonly\\s+\\d+\\s+(spots?|slots?|places?)\\s+left\\b", "\\bhurry\\b", "\\bdon'?t\\s+miss\\s+out\\b", "\\bact\\s+now\\b", "\\bflash\\s+sale\\b", "\\bwin\\s+(a|free)\\b", "\\bgiveaway\\b", "\\bcompetition\\b", "\\braffle\\b"],
-      "policy": { "name": "Meta & Google: misleading / pressure practices; local advertising codes", "url": "https://support.google.com/adspolicy/answer/6020955" },
+      "platforms": [
+        "meta",
+        "google"
+      ],
+      "contentTypes": [
+        "post",
+        "ad"
+      ],
+      "severity": {
+        "post": "low",
+        "ad": "medium"
+      },
+      "patterns": [
+        "\\b(buy|book)\\s+one,?\\s+get\\s+one\\b",
+        "\\bbogo(f)?\\b",
+        "\\b\\d{2}\\s*%\\s*off\\b",
+        "\\bhalf\\s+price\\b",
+        "\\bfree\\s+(syringe|ml|filler|botox|treatment|session|area)\\b",
+        "\\blimited\\s+time\\s+only\\b",
+        "\\btoday\\s+only\\b",
+        "\\bonly\\s+\\d+\\s+(spots?|slots?|places?)\\s+left\\b",
+        "\\bhurry\\b",
+        "\\bdon'?t\\s+miss\\s+out\\b",
+        "\\bact\\s+now\\b",
+        "\\bflash\\s+sale\\b",
+        "\\bwin\\s+(a|free)\\b",
+        "\\bgiveaway\\b",
+        "\\bcompetition\\b",
+        "\\braffle\\b",
+        "[০-৯0-9]+\\s*%\\s*ছাড়",
+        "সীমিত সময়",
+        "আজই শেষ",
+        "অর্ধেক দামে",
+        "ফ্রি\\s*(বোটক্স|ফিলার|সেশন|ট্রিটমেন্ট)"
+      ],
+      "policy": {
+        "name": "Meta & Google: misleading / pressure practices; local advertising codes",
+        "url": "https://support.google.com/adspolicy/answer/6020955"
+      },
       "note": "Time-limited deals and prizes for medical or prescription treatments are banned under many advertising codes (e.g. UK CAP code bans promotions for POMs and discourages time-limited deals for cosmetic interventions), and platforms may flag them as clickbait. Giveaways of injectables can also count as promoting a POM.",
       "fix": "Keep prices factual ('from £X'), drop countdown pressure and prize draws for medical treatments. Offer a free consultation instead of a free treatment."
     },
     {
       "id": "testimonial-claims",
       "title": "Testimonials or reviews making medical claims",
-      "platforms": ["meta", "google"],
-      "contentTypes": ["post", "ad"],
-      "severity": { "post": "low", "ad": "medium" },
-      "patterns": ["\\b(best|top|number\\s*one|#1|no\\.?\\s*1)\\s+(clinic|doctor|injector|practitioner|surgeon|results?)\\b", "\\bbest\\s+in\\s+(town|the\\s+city|london|dubai|the\\s+uk|the\\s+country)\\b", "\\b5[-\\s]?star\\b", "\\bchanged\\s+my\\s+life\\b", "\\bclients?\\s+say\\b", "\\bcelebrity\\s+(favourite|favorite|choice|injector)\\b", "\\bas\\s+seen\\s+on\\b"],
-      "policy": { "name": "Google Ads: Misrepresentation / Meta: Unrealistic outcomes", "url": "https://support.google.com/adspolicy/answer/6020955" },
+      "platforms": [
+        "meta",
+        "google"
+      ],
+      "contentTypes": [
+        "post",
+        "ad"
+      ],
+      "severity": {
+        "post": "low",
+        "ad": "medium"
+      },
+      "patterns": [
+        "\\b(best|top|number\\s*one|#1|no\\.?\\s*1)\\s+(clinic|doctor|injector|practitioner|surgeon|results?)\\b",
+        "\\bbest\\s+in\\s+(town|the\\s+city|london|dubai|the\\s+uk|the\\s+country)\\b",
+        "\\b5[-\\s]?star\\b",
+        "\\bchanged\\s+my\\s+life\\b",
+        "\\bclients?\\s+say\\b",
+        "\\bcelebrity\\s+(favourite|favorite|choice|injector)\\b",
+        "\\bas\\s+seen\\s+on\\b"
+      ],
+      "policy": {
+        "name": "Google Ads: Misrepresentation / Meta: Unrealistic outcomes",
+        "url": "https://support.google.com/adspolicy/answer/6020955"
+      },
       "note": "Superlatives ('best clinic', '#1') need to be substantiated, and testimonials cannot be used to make claims the clinic itself could not make. Celebrity association must be real and authorised.",
       "fix": "Back up superlatives with a verifiable source or remove them. Keep testimonials about service experience, not medical outcomes."
     },
     {
       "id": "health-targeting-language",
       "title": "Wording that implies health conditions",
-      "platforms": ["meta", "google"],
-      "contentTypes": ["ad"],
+      "platforms": [
+        "meta",
+        "google"
+      ],
+      "contentTypes": [
+        "ad"
+      ],
       "severity": "medium",
-      "patterns": ["\\b(suffering|suffer)\\s+(from|with)\\b", "\\b(depressed|depression|anxiety|anxious)\\b", "\\bmenopaus(e|al)\\b", "\\bpcos\\b", "\\bdiabet(es|ic)\\b", "\\beczema\\b", "\\brosacea\\b", "\\bpsoriasis\\b", "\\bhyperhidrosis\\b", "\\bmigraines?\\b", "\\bobes(e|ity)\\b", "\\bpregnan(t|cy)\\b", "\\bpostpartum\\b"],
-      "policy": { "name": "Meta: Personal attributes / Google Ads: Personalized advertising (sensitive health categories)", "url": "https://support.google.com/adspolicy/answer/143465" },
+      "patterns": [
+        "\\b(suffering|suffer)\\s+(from|with)\\b",
+        "\\b(depressed|depression|anxiety|anxious)\\b",
+        "\\bmenopaus(e|al)\\b",
+        "\\bpcos\\b",
+        "\\bdiabet(es|ic)\\b",
+        "\\beczema\\b",
+        "\\brosacea\\b",
+        "\\bpsoriasis\\b",
+        "\\bhyperhidrosis\\b",
+        "\\bmigraines?\\b",
+        "\\bobes(e|ity)\\b",
+        "\\bpregnan(t|cy)\\b",
+        "\\bpostpartum\\b"
+      ],
+      "policy": {
+        "name": "Meta: Personal attributes / Google Ads: Personalized advertising (sensitive health categories)",
+        "url": "https://support.google.com/adspolicy/answer/143465"
+      },
       "note": "Health conditions are sensitive categories. Meta ads cannot imply the viewer has a condition, and Google does not allow personalised (remarketing / audience) targeting based on health. The words are allowed when describing a service neutrally, so check the sentence does not address the viewer.",
       "fix": "Describe the service neutrally ('Treatment for excessive sweating available') and don't use remarketing lists or audiences built on health interests."
     },
     {
       "id": "editorial-caps",
       "title": "Excessive capitals, symbols or punctuation",
-      "platforms": ["google", "meta"],
-      "contentTypes": ["ad"],
+      "platforms": [
+        "google",
+        "meta"
+      ],
+      "contentTypes": [
+        "ad"
+      ],
       "severity": "low",
-      "patterns": ["\\b[A-Z]{5,}\\b(?:\\s+\\b[A-Z]{3,}\\b){1,}", "[!?]{2,}", "\\b(FREE|SALE|NOW|CLICK)\\b", "(\\$\\$|££|€€)"],
+      "patterns": [
+        "\\b[A-Z]{5,}\\b(?:\\s+\\b[A-Z]{3,}\\b){1,}",
+        "[!?]{2,}",
+        "\\b(FREE|SALE|NOW|CLICK)\\b",
+        "(\\$\\$|££|€€)"
+      ],
       "caseSensitive": true,
-      "policy": { "name": "Google Ads: Editorial requirements", "url": "https://support.google.com/adspolicy/answer/6021546" },
+      "policy": {
+        "name": "Google Ads: Editorial requirements",
+        "url": "https://support.google.com/adspolicy/answer/6021546"
+      },
       "note": "Google Ads disapproves ads with gimmicky capitalisation, repeated punctuation ('!!') or symbols used for emphasis. Meta does not ban this but it lowers ad quality ranking.",
       "fix": "Use normal sentence or title case and a single punctuation mark."
     },
     {
       "id": "clickbait-engagement",
       "title": "Engagement bait",
-      "platforms": ["meta"],
-      "contentTypes": ["post", "ad"],
+      "platforms": [
+        "meta"
+      ],
+      "contentTypes": [
+        "post",
+        "ad"
+      ],
       "severity": "low",
-      "patterns": ["\\b(like|share|tag|comment)\\s+(this|if|a\\s+friend|below)\\b", "\\btag\\s+(a|your)\\s+(friend|bestie|bff)\\b", "\\bshare\\s+to\\s+(win|enter)\\b", "\\bcomment\\s+['\"]?\\w+['\"]?\\s+(below|to)\\b", "\\byou\\s+won'?t\\s+believe\\b", "\\bshocking\\s+(results?|truth)\\b"],
-      "policy": { "name": "Meta: Content distribution guidelines (engagement bait)", "url": "https://transparency.meta.com/policies/community-standards/" },
+      "patterns": [
+        "\\b(like|share|tag|comment)\\s+(this|if|a\\s+friend|below)\\b",
+        "\\btag\\s+(a|your)\\s+(friend|bestie|bff)\\b",
+        "\\bshare\\s+to\\s+(win|enter)\\b",
+        "\\bcomment\\s+['\"]?\\w+['\"]?\\s+(below|to)\\b",
+        "\\byou\\s+won'?t\\s+believe\\b",
+        "\\bshocking\\s+(results?|truth)\\b"
+      ],
+      "policy": {
+        "name": "Meta: Content distribution guidelines (engagement bait)",
+        "url": "https://transparency.meta.com/policies/community-standards/"
+      },
       "note": "Meta reduces distribution of posts that ask people to like, share, tag or comment for reach. Contests that require sharing on a personal timeline also break Meta's Pages promotion rules.",
       "fix": "Ask a genuine question or give a clear call to action ('Book a consultation via the link')."
     },
     {
       "id": "unqualified-titles",
       "title": "Medical titles or credentials that may be misleading",
-      "platforms": ["meta", "google"],
-      "contentTypes": ["post", "ad"],
+      "platforms": [
+        "meta",
+        "google"
+      ],
+      "contentTypes": [
+        "post",
+        "ad"
+      ],
       "severity": "low",
-      "patterns": ["\\bdermatologist\\b", "\\bplastic\\s+surgeon\\b", "\\bcosmetic\\s+surgeon\\b", "\\bboard[-\\s]certified\\b", "\\bdoctor[-\\s]led\\b", "\\bnurse\\s+injector\\b", "\\bmedical\\s+grade\\b"],
-      "policy": { "name": "Google Ads: Misrepresentation / local medical advertising rules", "url": "https://support.google.com/adspolicy/answer/6020955" },
+      "patterns": [
+        "\\bdermatologist\\b",
+        "\\bplastic\\s+surgeon\\b",
+        "\\bcosmetic\\s+surgeon\\b",
+        "\\bboard[-\\s]certified\\b",
+        "\\bdoctor[-\\s]led\\b",
+        "\\bnurse\\s+injector\\b",
+        "\\bmedical\\s+grade\\b"
+      ],
+      "policy": {
+        "name": "Google Ads: Misrepresentation / local medical advertising rules",
+        "url": "https://support.google.com/adspolicy/answer/6020955"
+      },
       "note": "Protected titles must be accurate for the named practitioner. A false or unverifiable credential is misrepresentation and can breach medical regulator rules.",
       "fix": "Check the practitioner holds the exact title and registration; name the registration body if possible."
     },
     {
       "id": "surgery-procedures",
       "title": "Surgical / invasive procedure promotion",
-      "platforms": ["meta", "google"],
-      "contentTypes": ["ad"],
+      "platforms": [
+        "meta",
+        "google"
+      ],
+      "contentTypes": [
+        "ad"
+      ],
       "severity": "medium",
-      "patterns": ["\\bliposuction\\b", "\\blipo\\b", "\\brhinoplasty\\b", "\\bnose\\s+job\\b", "\\bboob\\s+job\\b", "\\bbreast\\s+(augmentation|implants?|lift|enlargement)\\b", "\\btummy\\s+tuck\\b", "\\babdominoplasty\\b", "\\bfacelift\\b", "\\bblepharoplasty\\b", "\\bthread\\s+lift\\b", "\\bfat\\s+dissolv(ing|er)s?\\b", "\\baqualyx\\b", "\\bkybella\\b", "\\blemon\\s+bottle\\b", "\\bmesotherapy\\b"],
-      "policy": { "name": "Meta: Health and wellness (cosmetic procedures 18+) / Google Ads: Healthcare and medicines", "url": "https://transparency.meta.com/policies/ad-standards/" },
+      "patterns": [
+        "\\bliposuction\\b",
+        "\\blipo\\b",
+        "\\brhinoplasty\\b",
+        "\\bnose\\s+job\\b",
+        "\\bboob\\s+job\\b",
+        "\\bbreast\\s+(augmentation|implants?|lift|enlargement)\\b",
+        "\\btummy\\s+tuck\\b",
+        "\\babdominoplasty\\b",
+        "\\bfacelift\\b",
+        "\\bblepharoplasty\\b",
+        "\\bthread\\s+lift\\b",
+        "\\bfat\\s+dissolv(ing|er)s?\\b",
+        "\\baqualyx\\b",
+        "\\bkybella\\b",
+        "\\blemon\\s+bottle\\b",
+        "\\bmesotherapy\\b"
+      ],
+      "policy": {
+        "name": "Meta: Health and wellness (cosmetic procedures 18+) / Google Ads: Healthcare and medicines",
+        "url": "https://transparency.meta.com/policies/ad-standards/"
+      },
       "note": "Cosmetic procedure ads are allowed but restricted: Meta requires 18+ targeting and no before/after or body-focused imagery. Some products (e.g. unlicensed fat dissolvers such as 'Lemon Bottle') have been the subject of regulator warnings.",
       "fix": "Make sure targeting is 18+, imagery is non-body-focused, and claims are balanced with risks. Avoid unlicensed products."
     },
     {
       "id": "fillers-device",
       "title": "Dermal filler brand names",
-      "platforms": ["meta", "google"],
-      "contentTypes": ["post", "ad"],
-      "severity": { "post": "low", "ad": "medium" },
-      "patterns": ["\\bjuvederm\\b", "\\brestylane\\b", "\\bteoxane\\b", "\\bbelotero\\b", "\\bradiesse\\b", "\\bsculptra\\b", "\\bprofhilo\\b", "\\bstylage\\b", "\\brevolax\\b", "\\bperfectha\\b"],
-      "policy": { "name": "Google Ads: Healthcare and medicines / Trademarks; Meta: Health and wellness", "url": "https://support.google.com/adspolicy/answer/176031" },
+      "platforms": [
+        "meta",
+        "google"
+      ],
+      "contentTypes": [
+        "post",
+        "ad"
+      ],
+      "severity": {
+        "post": "low",
+        "ad": "medium"
+      },
+      "patterns": [
+        "\\bjuvederm\\b",
+        "\\brestylane\\b",
+        "\\bteoxane\\b",
+        "\\bbelotero\\b",
+        "\\bradiesse\\b",
+        "\\bsculptra\\b",
+        "\\bprofhilo\\b",
+        "\\bstylage\\b",
+        "\\brevolax\\b",
+        "\\bperfectha\\b"
+      ],
+      "policy": {
+        "name": "Google Ads: Healthcare and medicines / Trademarks; Meta: Health and wellness",
+        "url": "https://support.google.com/adspolicy/answer/176031"
+      },
       "note": "Most fillers are medical devices, not medicines, so naming them is usually allowed, but brand names can trigger trademark restrictions and extra review. Some (e.g. Sculptra, Radiesse) are regulated differently by country.",
       "fix": "Prefer generic terms ('dermal filler', 'skin booster') in ads unless you have brand authorisation."
     }
   ],
   "imageChecks": [
-    { "id": "img-before-after", "label": "Image shows a before-and-after comparison", "severity": { "post": "low", "ad": "high" }, "platforms": ["meta", "google"], "ruleRef": "before-after-text" },
-    { "id": "img-body-zoom", "label": "Zoomed-in on a body part (belly, thighs, buttocks, chest, chin)", "severity": { "post": "medium", "ad": "high" }, "platforms": ["meta", "google"], "title": "Close-up / body-part focused imagery", "policy": { "name": "Meta: Health and wellness + Adult nudity & sexual activity", "url": "https://transparency.meta.com/policies/ad-standards/" }, "note": "Meta disallows images that focus on individual body parts or show idealised bodies in ads for cosmetic procedures and weight loss.", "fix": "Use a full, clothed person, the clinic, or the practitioner." },
-    { "id": "img-nudity", "label": "Partial nudity, underwear, swimwear or implied nudity", "severity": { "post": "high", "ad": "danger" }, "platforms": ["meta", "google"], "ruleRef": "nudity-sexual" },
-    { "id": "img-needle", "label": "Needle, syringe in skin, blood or bruising visible", "severity": { "post": "low", "ad": "medium" }, "platforms": ["meta", "google"], "ruleRef": "graphic-medical" },
-    { "id": "img-product", "label": "Prescription product box/vial visible (e.g. Botox vial)", "severity": { "post": "medium", "ad": "high" }, "platforms": ["meta", "google"], "ruleRef": "rx-botox-brand" },
-    { "id": "img-minor", "label": "Person who may look under 18", "severity": { "post": "high", "ad": "danger" }, "platforms": ["meta", "google"], "ruleRef": "minors" },
-    { "id": "img-text-heavy", "label": "Lots of text over the image", "severity": "low", "platforms": ["meta"], "title": "Text-heavy image", "policy": { "name": "Meta: Ad creative best practice", "url": "https://transparency.meta.com/policies/ad-standards/" }, "note": "Not a violation, but images with heavy text overlay tend to get lower delivery.", "fix": "Keep overlay text short; put details in the caption." }
+    {
+      "id": "img-before-after",
+      "label": "Image shows a before-and-after comparison",
+      "severity": {
+        "post": "low",
+        "ad": "high"
+      },
+      "platforms": [
+        "meta",
+        "google"
+      ],
+      "ruleRef": "before-after-text"
+    },
+    {
+      "id": "img-body-zoom",
+      "label": "Zoomed-in on a body part (belly, thighs, buttocks, chest, chin)",
+      "severity": {
+        "post": "medium",
+        "ad": "high"
+      },
+      "platforms": [
+        "meta",
+        "google"
+      ],
+      "title": "Close-up / body-part focused imagery",
+      "policy": {
+        "name": "Meta: Health and wellness + Adult nudity & sexual activity",
+        "url": "https://transparency.meta.com/policies/ad-standards/"
+      },
+      "note": "Meta disallows images that focus on individual body parts or show idealised bodies in ads for cosmetic procedures and weight loss.",
+      "fix": "Use a full, clothed person, the clinic, or the practitioner."
+    },
+    {
+      "id": "img-nudity",
+      "label": "Partial nudity, underwear, swimwear or implied nudity",
+      "severity": {
+        "post": "high",
+        "ad": "danger"
+      },
+      "platforms": [
+        "meta",
+        "google"
+      ],
+      "ruleRef": "nudity-sexual"
+    },
+    {
+      "id": "img-needle",
+      "label": "Needle, syringe in skin, blood or bruising visible",
+      "severity": {
+        "post": "low",
+        "ad": "medium"
+      },
+      "platforms": [
+        "meta",
+        "google"
+      ],
+      "ruleRef": "graphic-medical"
+    },
+    {
+      "id": "img-product",
+      "label": "Prescription product box/vial visible (e.g. Botox vial)",
+      "severity": {
+        "post": "medium",
+        "ad": "high"
+      },
+      "platforms": [
+        "meta",
+        "google"
+      ],
+      "ruleRef": "rx-botox-brand"
+    },
+    {
+      "id": "img-minor",
+      "label": "Person who may look under 18",
+      "severity": {
+        "post": "high",
+        "ad": "danger"
+      },
+      "platforms": [
+        "meta",
+        "google"
+      ],
+      "ruleRef": "minors"
+    },
+    {
+      "id": "img-text-heavy",
+      "label": "Lots of text over the image",
+      "severity": "low",
+      "platforms": [
+        "meta"
+      ],
+      "title": "Text-heavy image",
+      "policy": {
+        "name": "Meta: Ad creative best practice",
+        "url": "https://transparency.meta.com/policies/ad-standards/"
+      },
+      "note": "Not a violation, but images with heavy text overlay tend to get lower delivery.",
+      "fix": "Keep overlay text short; put details in the caption."
+    }
   ],
   "adSettingChecks": [
-    { "id": "ad-age-under-18", "title": "Ad audience includes people under 18", "severity": "danger", "platforms": ["meta", "google"], "policy": { "name": "Meta: Health and wellness (18+ required)", "url": "https://transparency.meta.com/policies/ad-standards/" }, "note": "Ads for cosmetic procedures, weight loss and related products must be targeted to 18+ on Meta.", "fix": "Set minimum age to 18 (or higher)." },
-    { "id": "ad-health-remarketing", "title": "Remarketing / audience based on health interests", "severity": "high", "platforms": ["google", "meta"], "policy": { "name": "Google Ads: Personalized advertising (health)", "url": "https://support.google.com/adspolicy/answer/143465" }, "note": "Google does not allow personalised ads based on health conditions or treatments. Meta removed most detailed targeting options about health and may reject audiences built on them.", "fix": "Use broad or location-based targeting and first-party lists of consenting customers without health segmentation." }
+    {
+      "id": "ad-age-under-18",
+      "title": "Ad audience includes people under 18",
+      "severity": "danger",
+      "platforms": [
+        "meta",
+        "google"
+      ],
+      "policy": {
+        "name": "Meta: Health and wellness (18+ required)",
+        "url": "https://transparency.meta.com/policies/ad-standards/"
+      },
+      "note": "Ads for cosmetic procedures, weight loss and related products must be targeted to 18+ on Meta.",
+      "fix": "Set minimum age to 18 (or higher)."
+    },
+    {
+      "id": "ad-health-remarketing",
+      "title": "Remarketing / audience based on health interests",
+      "severity": "high",
+      "platforms": [
+        "google",
+        "meta"
+      ],
+      "policy": {
+        "name": "Google Ads: Personalized advertising (health)",
+        "url": "https://support.google.com/adspolicy/answer/143465"
+      },
+      "note": "Google does not allow personalised ads based on health conditions or treatments. Meta removed most detailed targeting options about health and may reject audiences built on them.",
+      "fix": "Use broad or location-based targeting and first-party lists of consenting customers without health segmentation."
+    }
   ]
 }

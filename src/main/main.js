@@ -7,9 +7,12 @@ const { analyze, mergeReports } = require('./analyzer');
 const { aiReview } = require('./aiAnalyzer');
 const { PolicyMonitor, fetchRemoteJson, isNewerVersion } = require('./policyMonitor');
 const { detectSource } = require('./scanner/detect');
-const { runScan } = require('./scanner');
+const { runScan, fetchViaApi } = require('./scanner');
+const { importFromLink } = require('./scanner/linkImport');
+const { makeImageNormalizer } = require('./imageUtil');
 const { BrowserScanner, ScanCancelled, LoginRequiredError, downloadImage, PARTITION } = require('./scanner/browserScan');
 const { markNewPosts, isDue, nextDueAt } = require('./scanner/watchlist');
+const normalizeImage = makeImageNormalizer(nativeImage);
 
 const DATA_DIR = path.join(__dirname, '..', '..', 'data');
 const REMOTE_BASE = 'https://raw.githubusercontent.com/tanvirahmedbil/policy-checker/main/data';
@@ -204,6 +207,7 @@ async function performScan(url, options, { background = false, watch = null } = 
   if (activeScan) throw new Error('A scan is already running.');
   const source = detectSource(url || '');
   if (source.kind === 'invalid') throw new Error('That link does not look like a page that can be scanned.');
+  if (['drive-file', 'google-doc', 'drive-folder'].includes(source.kind)) throw new Error('Google Drive and Docs links are loaded on the Check content page: paste the link in "Load from link".');
   const settings = store.get('settings');
   const apiKey = readApiKey();
   const emit = (ev) => sendToRenderer('scan-event', { ...ev, background, watchId: watch && watch.id });
@@ -228,7 +232,7 @@ async function performScan(url, options, { background = false, watch = null } = 
       ruleset,
       browserScan: (src, max) => scanner.scan(src, max),
       aiReview,
-      getImage: (imgUrl) => downloadImage(socialSession, imgUrl),
+      getImage: (imgUrl) => downloadImage(socialSession, imgUrl, { normalize: normalizeImage }),
       onEvent: emit,
       isCancelled: () => activeScan && activeScan.cancelled,
     });
@@ -361,10 +365,59 @@ function registerIpc() {
     return res.filePaths.slice(0, 10).map((p) => {
       const ext = path.extname(p).slice(1).toLowerCase();
       const mediaType = ext === 'jpg' ? 'image/jpeg' : `image/${ext}`;
-      const size = fs.statSync(p).size;
-      if (size > 5 * 1024 * 1024) return { name: path.basename(p), error: 'Image is over 5 MB; please resize it.' };
-      return { name: path.basename(p), mediaType, data: fs.readFileSync(p).toString('base64') };
+      if (fs.statSync(p).size > 40 * 1024 * 1024) return { name: path.basename(p), error: 'Image is over 40 MB.' };
+      const img = normalizeImage(fs.readFileSync(p), mediaType);
+      if (!img) return { name: path.basename(p), error: 'Image is too large to send; please resize it below 4.5 MB.' };
+      return { name: path.basename(p), ...img };
     });
+  });
+
+  ipcMain.handle('import-from-link', async (_e, url) => {
+    const socialSession = session.fromPartition(PARTITION);
+    const readOnce = async (source, background) => {
+      const scanner = new BrowserScanner({ BrowserWindow, parent: null, background, onEvent: (ev) => sendToRenderer('import-event', ev) });
+      const posts = await scanner.scan(source, 1);
+      return (posts || [])[0] || null;
+    };
+    try {
+      const result = await importFromLink(url, {
+        // Try quietly in a hidden window first; only show the window if the site asks to log in.
+        browserRead: async (source) => {
+          try { return await readOnce(source, true); } catch (err) {
+            if (err instanceof LoginRequiredError) return readOnce(source, false);
+            throw err;
+          }
+        },
+        apiRead: async (source) => {
+          const youtubeKey = readSecret('youtube');
+          if (source.kind !== 'youtube-video' || !youtubeKey) return null;
+          return (await fetchViaApi(source, 1, { youtubeKey }, fetch))[0] || null;
+        },
+        getImage: (imgUrl) => downloadImage(socialSession, imgUrl, { normalize: normalizeImage }),
+        fetchText: async (textUrl) => {
+          const res = await socialSession.fetch(textUrl);
+          return { ok: res.ok, status: res.status, type: res.headers.get('content-type') || '', text: res.ok ? await res.text() : '' };
+        },
+      });
+      return { ok: true, ...result };
+    } catch (err) {
+      return { ok: false, error: err.message || String(err) };
+    }
+  });
+
+  // Opens a login page inside the scan browser, so private posts and Drive files can be read.
+  const LOGIN_PAGES = {
+    google: 'https://accounts.google.com/ServiceLogin?continue=https://drive.google.com/',
+    facebook: 'https://www.facebook.com/login/',
+    instagram: 'https://www.instagram.com/accounts/login/',
+  };
+  ipcMain.handle('open-login', (_e, site) => {
+    const target = LOGIN_PAGES[site];
+    if (!target) return false;
+    const win = new BrowserWindow({ width: 1000, height: 800, title: 'Log in — close this window when done', webPreferences: { partition: PARTITION, sandbox: true, contextIsolation: true, nodeIntegration: false } });
+    win.removeMenu();
+    win.loadURL(target);
+    return true;
   });
 
   ipcMain.handle('check-content', async (_e, input) => {
@@ -424,6 +477,7 @@ function registerIpc() {
   ipcMain.handle('add-watch', (_e, w) => {
     const source = detectSource(w.url || '');
     if (source.kind === 'invalid') throw new Error('That link does not look like a page that can be scanned.');
+  if (['drive-file', 'google-doc', 'drive-folder'].includes(source.kind)) throw new Error('Google Drive and Docs links are loaded on the Check content page: paste the link in "Load from link".');
     const watches = watchStore.get('items');
     if (watches.some((x) => x.url === source.url)) throw new Error('This page is already on the watch list.');
     // Use the posts from the scan the user just ran as the baseline, so the next scan only reports new posts.
