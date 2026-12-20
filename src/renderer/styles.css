@@ -154,3 +154,16 @@ a.policy-link { color: var(--accent); cursor: pointer; text-decoration: underlin
 .tag.sev-medium { background: var(--sev-medium); }
 .tag.sev-high { background: var(--sev-high); }
 .tag.sev-danger { background: var(--sev-danger); }
+
+.scan-form { max-width: 980px; margin-bottom: 16px; }
+.scan-note { margin: 12px 0 0; }
+.scan-summary { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.scan-summary .big { font-size: 22px; font-weight: 700; }
+.filters { display: flex; gap: 8px; align-items: center; margin: 14px 0; }
+.post { background: #fff; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 8px; }
+.post-head { display: grid; grid-template-columns: 90px 1fr auto; gap: 14px; align-items: center; padding: 12px 14px; cursor: pointer; }
+.post-head .risk-pill { font-size: 11px; padding: 5px 8px; text-align: center; }
+.post-body { padding: 0 14px 14px; border-top: 1px solid var(--line); }
+.caption { white-space: pre-wrap; font-size: 13px; line-height: 1.5; background: #faf9f6; border-radius: 6px; padding: 10px 12px; margin: 12px 0; max-height: 220px; overflow: auto; }
+.caption mark { background: #ffe1a8; border-radius: 3px; padding: 0 2px; }
+.push-right { margin-left: auto; }

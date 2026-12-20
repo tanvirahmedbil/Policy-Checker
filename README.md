@@ -18,6 +18,7 @@ For each piece of content it shows:
 | Deep AI review (optional) | Sends the text and images to Claude, with the latest downloaded policy text, for context-aware review. Needs an Anthropic API key; the key is stored encrypted with the OS keychain. |
 | Policy update monitor | Re-reads the official policy pages on a schedule (default daily), saves a copy, and shows exactly which lines changed. Desktop notification on changes. Runs from the tray when the window is closed. |
 | Rule updates | Downloads newer `rules.json` / `policy-sources.json` from this repository automatically, so publishing a new rule version updates every install. |
+| Page scanning from a link | Paste a Facebook page, Instagram profile, YouTube channel, Meta Ad Library or website link. Every post caption (and, with AI, its image) is checked, and posts are listed worst first with their findings and a link to each post. |
 | History + PDF | Every check is saved locally; export any result as a PDF report. |
 
 ## Run it
@@ -48,6 +49,22 @@ Installers appear in `dist/`. Build the Windows installer on Windows and the mac
 npm test
 ```
 
+## Page scanning
+
+| Link | Browser method (default) | Official API method (optional) |
+|---|---|---|
+| Facebook page | Scrolls the page, expands "See more", reads each post | Meta access token: reads the posts of Pages you manage |
+| Instagram profile | Collects post links, opens each, reads the caption | Meta token: your own business account, or other business/creator accounts via Business Discovery |
+| YouTube channel / video | Opens each video, reads title + description | YouTube Data API key |
+| Meta Ad Library | Reads each ad card (checked as **ads**) | n/a |
+| Any website / landing page | Reads the page text (checked as **ad** landing page) | n/a |
+
+- The browser method opens a visible window with its own saved login. If Facebook or Instagram asks you to log in, log in there; the scan waits up to 5 minutes.
+- It reads pages at a gentle pace (1.5–3 s between pages), up to 100 posts per scan. Press **Stop** at any time; posts read so far are still checked.
+- Social sites change their page layout often, which can break the browser method. The API method does not have this problem and stays within the platforms' terms, so use it for pages you manage. Meta's terms restrict automated collection, so use the browser method only on pages you own or manage.
+- **Meta token:** create an app at developers.facebook.com, add the Facebook Login and Instagram Graph API products, then generate a user token with `pages_show_list`, `pages_read_engagement` and `instagram_basic` (plus `instagram_manage_insights` / business discovery access for other accounts). Paste it in **Settings → Page scanning**.
+- **YouTube key:** create an API key in Google Cloud Console with the YouTube Data API v3 enabled.
+
 ## Updating the rules for every user
 
 1. Edit `data/rules.json` (or `data/policy-sources.json`).
@@ -61,6 +78,7 @@ src/main/main.js           Electron main process: windows, tray, scheduling, IPC
 src/main/analyzer.js       Rule engine (pure functions, unit tested)
 src/main/aiAnalyzer.js     Optional Claude review with structured JSON output
 src/main/policyMonitor.js  Policy page monitor (hidden browser window, change diff)
+src/main/scanner/          Page scanning: link detection, browser readers, Meta/YouTube APIs
 src/renderer/              User interface (HTML/CSS/JS)
 data/rules.json            Rule set
 data/policy-sources.json   Official policy pages to watch

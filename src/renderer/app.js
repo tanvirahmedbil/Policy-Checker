@@ -31,6 +31,7 @@ function showView(name) {
   $$('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.view === name));
   $$('.view').forEach((v) => v.classList.toggle('active', v.id === `view-${name}`));
   if (name === 'history') renderHistory();
+  if (name === 'scan') renderScanList();
   if (name === 'updates') renderUpdates();
 }
 $$('.nav-item').forEach((b) => b.addEventListener('click', () => showView(b.dataset.view)));
@@ -65,6 +66,15 @@ function applyDefaults(s) {
   $('#set-model').value = s.aiModel;
   $('#set-effort').value = s.aiEffort;
   $('#set-policytext').checked = s.aiIncludePolicyText;
+  $('#scan-region').value = s.region;
+  $('#scan-max').value = String(s.scanMaxPosts);
+  $('#scan-method').value = s.scanMethod;
+  $('#scan-ai').checked = s.scanUseAi && state.hasApiKey;
+  $('#scan-ai').disabled = !state.hasApiKey;
+  $('#scan-ai-hint').textContent = state.hasApiKey ? '' : '(add an API key in Settings)';
+  $('#meta-status').textContent = state.hasMetaToken ? 'A token is saved (encrypted).' : 'No token saved: Facebook / Instagram use the browser method.';
+  $('#yt-status').textContent = state.hasYoutubeKey ? 'A key is saved (encrypted).' : 'No key saved: YouTube uses the browser method.';
+  $('#set-graphversion').value = s.graphVersion;
   $('#key-status').textContent = state.hasApiKey ? 'A key is saved (encrypted on this computer).' : 'No key saved.';
   $('#set-sources').value = (s.customSources || []).map((x) => `${x.platform} | ${x.name} | ${x.url}`).join('\n');
   $('#set-sources').placeholder = state.sources.map((x) => `${x.platform} | ${x.name} | ${x.url}`).join('\n');
@@ -338,7 +348,7 @@ bindSetting('#set-policytext', 'aiIncludePolicyText', (el) => el.checked);
 
 $('#save-key').addEventListener('click', async () => {
   try {
-    const ok = await api.saveApiKey($('#set-apikey').value);
+    const ok = await api.saveSecret('anthropic', $('#set-apikey').value);
     $('#set-apikey').value = '';
     const s = await refreshState();
     applyDefaults(s);
@@ -368,6 +378,191 @@ $('#reset-sources').addEventListener('click', async () => {
   applyDefaults(await refreshState());
   toast('Using the default source list');
 });
+
+// ---------- page scanning ----------
+for (const [btn, input, name, label] of [['#save-metatoken', '#set-metatoken', 'meta', 'Meta token'], ['#save-ytkey', '#set-ytkey', 'youtube', 'YouTube key']]) {
+  $(btn).addEventListener('click', async () => {
+    try {
+      const ok = await api.saveSecret(name, $(input).value);
+      $(input).value = '';
+      applyDefaults(await refreshState());
+      toast(ok ? `${label} saved` : `${label} removed`);
+    } catch (err) { toast(err.message); }
+  });
+}
+bindSetting('#set-graphversion', 'graphVersion', (el) => el.value.trim() || 'v23.0');
+$('#clear-social').addEventListener('click', async () => {
+  if (!confirm('Log out of Facebook, Instagram and YouTube in the scan browser?')) return;
+  await api.clearSocialLogin();
+  toast('Logged out of the scan browser');
+});
+
+let detectTimer = null;
+$('#scan-url').addEventListener('input', () => {
+  clearTimeout(detectTimer);
+  detectTimer = setTimeout(async () => {
+    const v = $('#scan-url').value.trim();
+    if (!v) { $('#scan-detected').textContent = ''; return; }
+    const d = await api.detectLink(v);
+    $('#scan-detected').textContent = d.kind === 'invalid' ? 'Not a link that can be scanned' : `Detected: ${d.label}`;
+  }, 300);
+});
+
+api.onScanEvent((ev) => {
+  const el = $('#scan-progress');
+  el.classList.remove('hidden');
+  if (ev.type === 'login-required') el.textContent = 'Please log in in the scan window. The scan continues automatically once you are logged in (up to 5 minutes).';
+  else if (ev.type === 'login-done') el.textContent = 'Logged in. Continuing scan…';
+  else if (ev.stage === 'start') el.textContent = ev.method === 'api' ? 'Reading posts through the official API…' : 'Opening the page in the scan window…';
+  else if (ev.stage === 'collect') el.textContent = `Finding posts: ${ev.found} of ${ev.max}`;
+  else if (ev.stage === 'read') el.textContent = `Reading post ${ev.index} of ${ev.total}`;
+  else if (ev.stage === 'check') el.textContent = `Checking post ${ev.index} of ${ev.total}`;
+});
+
+$('#scan-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const url = $('#scan-url').value.trim();
+  if (!url) { toast('Paste a page link first.'); return; }
+  const btn = $('#scan-btn');
+  btn.disabled = true;
+  btn.textContent = 'Scanning…';
+  $('#scan-stop').classList.remove('hidden');
+  try {
+    const type = $('#scan-type').value;
+    const entry = await api.startScan(url, {
+      maxPosts: Number($('#scan-max').value),
+      contentType: type === 'auto' ? undefined : type,
+      region: $('#scan-region').value,
+      method: $('#scan-method').value,
+      useAi: $('#scan-ai').checked,
+    });
+    renderScan(entry);
+    renderScanList();
+  } catch (err) {
+    toast('Scan failed: ' + String(err.message || err).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), 7000);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Scan page';
+    $('#scan-stop').classList.add('hidden');
+    $('#scan-progress').classList.add('hidden');
+  }
+});
+$('#scan-stop').addEventListener('click', () => { api.stopScan(); $('#scan-progress').textContent = 'Stopping… posts read so far will still be checked.'; });
+
+function captionHtml(text, findings) {
+  const words = [...new Set(findings.flatMap((f) => f.matched || []))].filter(Boolean).sort((a, b) => b.length - a.length);
+  let html = esc(text || '(no caption)');
+  if (words.length) {
+    const re = new RegExp(words.map((w) => esc(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'gi');
+    html = html.replace(re, (x) => `<mark>${x}</mark>`);
+  }
+  return html;
+}
+
+let currentScan = null;
+function renderScan(scan) {
+  currentScan = scan;
+  const s = scan.summary;
+  const el = $('#scan-result');
+  el.innerHTML = `<div class="card">
+    <div class="scan-summary">
+      <span class="risk-pill sev-${esc(s.overall)}">${esc(SEV_LABEL[s.overall])}</span>
+      <div><div class="big">${s.violating} of ${s.total}</div><div class="small muted">posts need attention</div></div>
+      <div class="counts"><span>Danger <b>${s.counts.danger}</b></span><span>High <b>${s.counts.high}</b></span><span>Medium <b>${s.counts.medium}</b></span><span>Low <b>${s.counts.low}</b></span><span>Clean <b>${s.counts.none}</b></span></div>
+      <div class="push-right small muted">${esc(scan.label)} · ${esc(scan.method === 'api' ? 'Official API' : 'Browser')} · ${esc(fmtDate(scan.createdAt))}${scan.usedAi ? ' · AI' : ''}</div>
+    </div>
+    ${scan.stopped ? '<div class="warn">Scan was stopped early; only the posts read before stopping are shown.</div>' : ''}
+    ${scan.aiMissingKey ? '<div class="warn">AI review was requested but no API key is saved; rule checks only.</div>' : ''}
+    ${s.total === 0 ? '<div class="warn">No posts could be read from this page. If it needs a login, log in in the scan window and try again, or use the official API method.</div>' : ''}
+    <div class="filters">
+      <label class="check"><input type="checkbox" id="only-violating" checked /> Only show posts with issues</label>
+      <span class="push-right"></span>
+      <button class="btn ghost small" id="scan-copy">Copy summary</button>
+      <button class="btn ghost small" id="scan-pdf">Export PDF</button>
+    </div>
+    <div id="post-list"></div>
+  </div>`;
+  const draw = () => {
+    const only = $('#only-violating').checked;
+    const posts = scan.posts.filter((p) => !only || p.report.overall !== 'none');
+    $('#post-list').innerHTML = posts.length ? posts.map((p, i) => `<div class="post">
+      <div class="post-head" data-i="${i}">
+        <span class="risk-pill sev-${esc(p.report.overall)}">${esc(SEV_LABEL[p.report.overall])}</span>
+        <div class="minw0"><div class="h-text">${esc((p.caption || '(no caption)').replace(/\s+/g, ' '))}</div>
+          <div class="h-meta">${p.report.findings.length} issue(s)${p.date ? ' · ' + esc(p.date) : ''}${p.readError ? ' · could not read: ' + esc(p.readError) : ''}${p.aiError ? ' · AI: ' + esc(p.aiError) : ''}</div></div>
+        ${p.url ? `<a class="policy-link" data-url="${esc(p.url)}">open post</a>` : '<span></span>'}
+      </div>
+      <div class="post-body hidden">
+        <div class="caption">${captionHtml(p.caption, p.report.findings)}</div>
+        ${p.report.aiSummary ? `<div class="ai-summary"><span class="label">AI summary: </span>${esc(p.report.aiSummary)}</div>` : ''}
+        ${p.report.findings.map(findingHtml).join('') || '<p class="muted small">No issues found.</p>'}
+        ${p.report.aiNotes && p.report.aiNotes.length ? `<ul class="notes">${p.report.aiNotes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
+      </div></div>`).join('') : '<p class="muted">No posts with issues. Untick the filter to see every post.</p>';
+    $('#post-list').querySelectorAll('.post-head').forEach((h) => h.addEventListener('click', (e) => {
+      if (e.target.classList.contains('policy-link')) return;
+      h.nextElementSibling.classList.toggle('hidden');
+    }));
+    $('#post-list').querySelectorAll('.policy-link').forEach((a) => a.addEventListener('click', () => api.openExternal(a.dataset.url)));
+  };
+  $('#only-violating').addEventListener('change', draw);
+  $('#scan-copy').addEventListener('click', () => { navigator.clipboard.writeText(scanText(scan)); toast('Summary copied'); });
+  $('#scan-pdf').addEventListener('click', async () => {
+    const p = await api.exportPdf(scanReportHtml(scan), `page-scan-${scan.createdAt.slice(0, 10)}.pdf`);
+    if (p) toast('Saved: ' + p);
+  });
+  draw();
+}
+
+function scanText(scan) {
+  const s = scan.summary;
+  const lines = [`Page scan: ${scan.label} (${scan.url})`, `${fmtDate(scan.createdAt)} · ${s.violating} of ${s.total} posts need attention · overall ${SEV_LABEL[s.overall]}`, ''];
+  scan.posts.filter((p) => p.report.overall !== 'none').forEach((p, i) => {
+    lines.push(`${i + 1}. [${SEV_LABEL[p.report.overall]}] ${p.url || ''}`);
+    lines.push(`   "${(p.caption || '').replace(/\s+/g, ' ').slice(0, 160)}"`);
+    p.report.findings.forEach((f) => lines.push(`   - ${SEV_LABEL[f.severity]}: ${f.title}${f.fix ? ' → ' + f.fix : ''}`));
+  });
+  return lines.join('\n');
+}
+
+function scanReportHtml(scan) {
+  const color = { none: '#2f7d4f', low: '#3d6fb6', medium: '#b7791f', high: '#d0542c', danger: '#b3261e' };
+  const s = scan.summary;
+  const bad = scan.posts.filter((p) => p.report.overall !== 'none');
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+    body{font-family:Arial,sans-serif;color:#1d1f23;font-size:12px;line-height:1.45} h1{font-size:20px;margin:0 0 4px}
+    .pill{display:inline-block;color:#fff;padding:3px 8px;border-radius:5px;font-weight:bold;text-transform:uppercase;font-size:11px}
+    .post{border:1px solid #ddd;border-radius:6px;padding:8px 10px;margin:10px 0;page-break-inside:avoid}
+    .cap{white-space:pre-wrap;background:#f6f6f3;padding:6px 8px;border-radius:4px;margin:6px 0} .muted{color:#666} li{margin:3px 0}</style></head><body>
+    <h1>Page scan report</h1>
+    <div class="muted">${esc(scan.label)} · ${esc(scan.url)}<br>${esc(fmtDate(scan.createdAt))} · Region ${esc(scan.region)} · ${esc(scan.method === 'api' ? 'Official API' : 'Browser scan')} · Rules v${esc(scan.rulesVersion)}</div>
+    <p><span class="pill" style="background:${color[s.overall]}">${esc(SEV_LABEL[s.overall])}</span> &nbsp; ${s.violating} of ${s.total} posts need attention · Danger ${s.counts.danger} · High ${s.counts.high} · Medium ${s.counts.medium} · Low ${s.counts.low} · Clean ${s.counts.none}</p>
+    ${bad.map((p) => `<div class="post"><span class="pill" style="background:${color[p.report.overall]}">${esc(SEV_LABEL[p.report.overall])}</span> <span class="muted">${esc(p.date || '')} ${esc(p.url || '')}</span>
+      <div class="cap">${esc(p.caption || '(no caption)')}</div>
+      <ul>${p.report.findings.map((f) => `<li><b>${esc(SEV_LABEL[f.severity])}: ${esc(f.title)}</b>${f.explanation ? `<br>${esc(f.explanation)}` : ''}${f.fix ? `<br><b>Fix:</b> ${esc(f.fix)}` : ''}${f.policyUrl ? `<br><span class="muted">${esc(f.policyName || '')} — ${esc(f.policyUrl)}</span>` : ''}</li>`).join('')}</ul></div>`).join('') || '<p>No posts with issues.</p>'}
+    <p class="muted">${esc(state.rules.notice)}</p></body></html>`;
+}
+
+async function renderScanList() {
+  const scans = await api.getScans();
+  const list = $('#scan-list');
+  if (!scans.length) { list.innerHTML = '<p class="muted">No page scans yet.</p>'; return; }
+  list.innerHTML = scans.map((sc) => `<div class="h-item" data-id="${esc(sc.id)}">
+    <span class="risk-pill sev-${esc(sc.summary.overall)}">${esc(SEV_LABEL[sc.summary.overall])}</span>
+    <div class="minw0"><div class="h-text">${esc(sc.label)}</div>
+      <div class="h-meta">${esc(fmtDate(sc.createdAt))} · ${sc.summary.violating} of ${sc.summary.total} posts need attention · ${esc(sc.method === 'api' ? 'API' : 'Browser')}</div></div>
+    <button class="btn ghost small" data-del="${esc(sc.id)}">Delete</button></div>`).join('');
+  list.querySelectorAll('.h-item').forEach((row) => row.addEventListener('click', (e) => {
+    if (e.target.dataset.del) return;
+    renderScan(scans.find((x) => x.id === row.dataset.id));
+    $('#scan-result').scrollIntoView({ behavior: 'smooth' });
+  }));
+  list.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async (e) => {
+    e.stopPropagation();
+    if (!confirm('Delete this scan?')) return;
+    await api.deleteScan(b.dataset.del);
+    renderScanList();
+  }));
+}
 
 // ---------- start ----------
 (async () => {

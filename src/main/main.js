@@ -1,11 +1,14 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, Notification, Tray, Menu, shell, dialog, safeStorage, nativeImage } = require('electron');
+const { app, BrowserWindow, ipcMain, Notification, Tray, Menu, shell, dialog, safeStorage, nativeImage, session } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const { JsonStore } = require('./store');
 const { analyze, mergeReports } = require('./analyzer');
 const { aiReview } = require('./aiAnalyzer');
 const { PolicyMonitor, fetchRemoteJson, isNewerVersion } = require('./policyMonitor');
+const { detectSource } = require('./scanner/detect');
+const { runScan } = require('./scanner');
+const { BrowserScanner, ScanCancelled, downloadImage, PARTITION } = require('./scanner/browserScan');
 
 const DATA_DIR = path.join(__dirname, '..', '..', 'data');
 const REMOTE_BASE = 'https://raw.githubusercontent.com/tanvirahmedbil/policy-checker/main/data';
@@ -15,6 +18,8 @@ let mainWindow = null;
 let tray = null;
 let store;
 let historyStore;
+let scansStore;
+let activeScan = null;
 let monitor;
 let scheduleTimer = null;
 let quitting = false;
@@ -33,6 +38,10 @@ const DEFAULT_SETTINGS = {
   runInBackground: true,
   openAtLogin: false,
   customSources: null, // null = use the shipped / downloaded list
+  scanMaxPosts: 25,
+  scanMethod: 'auto', // auto | browser | api
+  scanUseAi: false,
+  graphVersion: 'v23.0',
 };
 
 // ---------- rules & sources (bundled file, replaced by a newer downloaded copy) ----------
@@ -82,17 +91,21 @@ async function updateSharedData() {
   return out;
 }
 
-// ---------- API key (encrypted with the OS keychain via safeStorage) ----------
-function saveApiKey(key) {
-  if (!key) { store.set('apiKeyEnc', null); return; }
+// ---------- secrets (encrypted with the OS keychain via safeStorage) ----------
+const SECRET_FIELDS = { anthropic: 'apiKeyEnc', meta: 'metaTokenEnc', youtube: 'youtubeKeyEnc' };
+function saveSecret(name, value) {
+  const field = SECRET_FIELDS[name];
+  if (!field) throw new Error('Unknown secret');
+  if (!value) { store.set(field, null); return; }
   if (!safeStorage.isEncryptionAvailable()) throw new Error('Secure storage is not available on this computer, so the key cannot be saved safely.');
-  store.set('apiKeyEnc', safeStorage.encryptString(key).toString('base64'));
+  store.set(field, safeStorage.encryptString(value).toString('base64'));
 }
-function readApiKey() {
-  const enc = store.get('apiKeyEnc');
-  if (!enc) return process.env.ANTHROPIC_API_KEY || null;
+function readSecret(name) {
+  const enc = store.get(SECRET_FIELDS[name]);
+  if (!enc) return name === 'anthropic' ? process.env.ANTHROPIC_API_KEY || null : null;
   try { return safeStorage.decryptString(Buffer.from(enc, 'base64')); } catch { return null; }
 }
+const readApiKey = () => readSecret('anthropic');
 
 // ---------- notifications, scheduling, tray ----------
 function notify(title, body) {
@@ -121,7 +134,10 @@ function scheduleChecks() {
 function maybeRunDueCheck() {
   const hours = Number(store.get('settings').checkIntervalHours) || 24;
   const last = store.get('lastPolicyCheck');
-  if (!last || Date.now() - new Date(last).getTime() >= hours * HOUR) {
+  const since = last ? Date.now() - new Date(last).getTime() : Infinity;
+  // If every page failed last time (e.g. offline), retry after an hour instead of a full interval.
+  const due = since >= hours * HOUR || (store.get('lastPolicyCheckAllFailed') && since >= HOUR);
+  if (due) {
     runScheduledChecks().catch((e) => console.error('Scheduled check failed', e));
   }
 }
@@ -181,6 +197,9 @@ function registerIpc() {
     return {
       settings,
       hasApiKey: Boolean(readApiKey()),
+      hasMetaToken: Boolean(readSecret('meta')),
+      hasYoutubeKey: Boolean(readSecret('youtube')),
+      scanRunning: Boolean(activeScan),
       rules: { version: ruleset.version, origin: ruleset.origin, count: ruleset.rules.length, notice: ruleset.notice, imageChecks: ruleset.imageChecks },
       sources: getSources(),
       sourceState: store.get('sourceState') || {},
@@ -198,7 +217,7 @@ function registerIpc() {
     return settings;
   });
 
-  ipcMain.handle('save-api-key', (_e, key) => { saveApiKey((key || '').trim()); return Boolean(readApiKey()); });
+  ipcMain.handle('save-secret', (_e, { name, value }) => { saveSecret(name, (value || '').trim()); return Boolean(readSecret(name)); });
 
   ipcMain.handle('pick-images', async () => {
     const res = await dialog.showOpenDialog(mainWindow, {
@@ -262,6 +281,78 @@ function registerIpc() {
     return true;
   });
 
+  // ---------- page scanning ----------
+  ipcMain.handle('detect-link', (_e, url) => detectSource(url || ''));
+
+  ipcMain.handle('start-scan', async (_e, { url, options }) => {
+    if (activeScan) throw new Error('A scan is already running.');
+    const source = detectSource(url || '');
+    if (source.kind === 'invalid') throw new Error('That link does not look like a page that can be scanned.');
+    const settings = store.get('settings');
+    const apiKey = readApiKey();
+    const scanner = new BrowserScanner({ BrowserWindow, parent: null, onEvent: (ev) => sendToRenderer('scan-event', ev) });
+    activeScan = { scanner, cancelled: false };
+    const socialSession = session.fromPartition(PARTITION);
+    try {
+      const result = await runScan(source, {
+        region: options.region,
+        method: options.method,
+        maxPosts: options.maxPosts,
+        contentType: options.contentType,
+        useAi: Boolean(options.useAi && apiKey),
+        aiSettings: { apiKey, model: settings.aiModel, effort: settings.aiEffort },
+        policySnapshots: settings.aiIncludePolicyText ? monitor.getSnapshots() : [],
+      }, {
+        metaToken: readSecret('meta'),
+        youtubeKey: readSecret('youtube'),
+        graphVersion: settings.graphVersion,
+      }, {
+        ruleset,
+        browserScan: (src, max) => scanner.scan(src, max),
+        aiReview,
+        getImage: (imgUrl) => downloadImage(socialSession, imgUrl),
+        onEvent: (ev) => sendToRenderer('scan-event', ev),
+        isCancelled: () => activeScan && activeScan.cancelled,
+      });
+      const entry = {
+        id: `scan-${Date.now()}`,
+        createdAt: new Date().toISOString(),
+        url: source.url,
+        label: source.label,
+        kind: source.kind,
+        region: options.region,
+        usedAi: Boolean(options.useAi && apiKey),
+        aiMissingKey: Boolean(options.useAi && !apiKey),
+        stopped: Boolean(activeScan && activeScan.cancelled),
+        rulesVersion: ruleset.version,
+        ...result,
+        posts: result.posts.map(({ error, ...p }) => (error ? { ...p, readError: error } : p)),
+      };
+      const scans = scansStore.get('items');
+      scans.unshift(entry);
+      scansStore.set('items', scans.slice(0, 50));
+      if (entry.summary.violating) notify('Page scan finished', `${source.label}: ${entry.summary.violating} of ${entry.summary.total} posts need attention.`);
+      return entry;
+    } catch (err) {
+      if (err instanceof ScanCancelled) throw new Error('Scan stopped before any posts were read.');
+      throw err;
+    } finally {
+      scanner.close();
+      activeScan = null;
+    }
+  });
+
+  ipcMain.handle('stop-scan', () => {
+    if (activeScan) { activeScan.cancelled = true; activeScan.scanner.cancel(); }
+    return true;
+  });
+  ipcMain.handle('get-scans', () => scansStore.get('items'));
+  ipcMain.handle('delete-scan', (_e, id) => { scansStore.set('items', scansStore.get('items').filter((s) => s.id !== id)); return true; });
+  ipcMain.handle('clear-social-login', async () => {
+    await session.fromPartition(PARTITION).clearStorageData();
+    return true;
+  });
+
   ipcMain.handle('run-policy-check', () => runScheduledChecks());
   ipcMain.handle('update-rules', () => updateSharedData());
   ipcMain.handle('mark-change-reviewed', (_e, id) => {
@@ -293,9 +384,10 @@ if (!app.requestSingleInstanceLock()) {
   app.on('second-instance', showWindow);
   app.whenReady().then(() => {
     const dir = app.getPath('userData');
-    store = new JsonStore(dir, 'settings', { settings: DEFAULT_SETTINGS, apiKeyEnc: null, sourceState: {}, policyChanges: [], lastPolicyCheck: null, lastRulesCheck: null });
+    store = new JsonStore(dir, 'settings', { settings: DEFAULT_SETTINGS, apiKeyEnc: null, metaTokenEnc: null, youtubeKeyEnc: null, sourceState: {}, policyChanges: [], lastPolicyCheck: null, lastRulesCheck: null });
     store.set('settings', { ...DEFAULT_SETTINGS, ...store.get('settings') });
     historyStore = new JsonStore(dir, 'history', { items: [] });
+    scansStore = new JsonStore(dir, 'scans', { items: [] });
     reloadData();
     monitor = new PolicyMonitor({
       BrowserWindow,

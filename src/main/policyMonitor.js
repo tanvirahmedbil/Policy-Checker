@@ -119,6 +119,7 @@ class PolicyMonitor {
       this.store.set('sourceState', state);
       this.store.set('policyChanges', changes.slice(0, 200));
       this.store.set('lastPolicyCheck', new Date().toISOString());
+      this.store.set('lastPolicyCheckAllFailed', results.length > 0 && results.every((r) => !r.ok));
       return { results };
     } finally {
       this.running = false;

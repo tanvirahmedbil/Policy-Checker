@@ -17,6 +17,7 @@
     </div>
     <nav>
       <button class="nav-item active" data-view="check">Check content</button>
+      <button class="nav-item" data-view="scan">Scan a page</button>
       <button class="nav-item" data-view="history">History</button>
       <button class="nav-item" data-view="updates">Policy updates <span id="changes-badge" class="badge hidden">0</span></button>
       <button class="nav-item" data-view="settings">Settings</button>
@@ -115,6 +116,54 @@
       </div>
     </section>
 
+    <!-- SCAN -->
+    <section id="view-scan" class="view">
+      <header class="view-head">
+        <h1>Scan a page</h1>
+        <p class="muted">Paste a link to a Facebook page, Instagram profile, YouTube channel, Meta Ad Library page or website. Every post caption is checked.</p>
+      </header>
+      <form id="scan-form" class="card scan-form">
+        <label class="field">
+          <span>Page link</span>
+          <input id="scan-url" type="text" placeholder="https://www.instagram.com/yourclinic/" autocomplete="off" />
+          <span id="scan-detected" class="small muted"></span>
+        </label>
+        <div class="row">
+          <label class="field"><span>Posts to scan</span>
+            <select id="scan-max"><option>10</option><option selected>25</option><option>50</option><option>100</option></select>
+          </label>
+          <label class="field"><span>Treat as</span>
+            <select id="scan-type"><option value="auto">Automatic</option><option value="post">Organic posts</option><option value="ad">Paid ads</option></select>
+          </label>
+          <label class="field"><span>Clinic region</span>
+            <select id="scan-region">
+              <option value="UK">United Kingdom</option><option value="EU">European Union</option><option value="US">United States</option>
+              <option value="CA">Canada</option><option value="AU">Australia</option><option value="UAE">UAE / Gulf</option><option value="OTHER">Other</option>
+            </select>
+          </label>
+          <label class="field"><span>Method</span>
+            <select id="scan-method">
+              <option value="auto">Automatic</option>
+              <option value="browser">Browser (log in yourself)</option>
+              <option value="api">Official API</option>
+            </select>
+          </label>
+        </div>
+        <div class="form-foot">
+          <label class="check"><input id="scan-ai" type="checkbox" /> Deep AI review of each post (reads images, costs a few cents per post) <span class="muted small" id="scan-ai-hint"></span></label>
+          <div class="inline">
+            <button type="button" id="scan-stop" class="btn ghost hidden">Stop</button>
+            <button type="submit" id="scan-btn" class="btn primary">Scan page</button>
+          </div>
+        </div>
+        <p class="small muted scan-note">Browser scans open a window that reads the page the way you see it. If Facebook or Instagram asks you to log in, log in there; the app waits. Use browser scans on pages you own or manage. For regular, reliable scans of your own pages, add a Meta token or YouTube key in Settings.</p>
+      </form>
+      <div id="scan-progress" class="progress hidden"></div>
+      <div id="scan-result"></div>
+      <h2>Previous scans</h2>
+      <div id="scan-list" class="history-list"></div>
+    </section>
+
     <!-- HISTORY -->
     <section id="view-history" class="view">
       <header class="view-head">
@@ -211,6 +260,31 @@
             </select>
           </label>
           <label class="check"><input id="set-policytext" type="checkbox" /> Give the AI the latest downloaded policy text (more accurate, costs more)</label>
+        </div>
+
+        <div class="card">
+          <h2>Page scanning</h2>
+          <p class="muted small">Optional. With these, pages you manage are read through the official APIs instead of the browser window: faster, more complete, and within the platforms' terms.</p>
+          <label class="field"><span>Meta access token (Facebook pages + Instagram business accounts)</span>
+            <div class="inline">
+              <input id="set-metatoken" type="password" placeholder="EAAB…" autocomplete="off" />
+              <button id="save-metatoken" class="btn ghost">Save</button>
+            </div>
+            <span id="meta-status" class="small muted"></span>
+          </label>
+          <label class="field"><span>YouTube Data API key</span>
+            <div class="inline">
+              <input id="set-ytkey" type="password" placeholder="AIza…" autocomplete="off" />
+              <button id="save-ytkey" class="btn ghost">Save</button>
+            </div>
+            <span id="yt-status" class="small muted"></span>
+          </label>
+          <label class="field"><span>Meta Graph API version</span>
+            <input id="set-graphversion" type="text" placeholder="v23.0" />
+          </label>
+          <div class="inline">
+            <button id="clear-social" class="btn ghost">Log out of scan browser</button>
+          </div>
         </div>
 
         <div class="card">
