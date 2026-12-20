@@ -181,6 +181,7 @@ function createWindow() {
     minHeight: 640,
     title: 'Clinic Policy Checker',
     backgroundColor: '#f6f5f2',
+    icon: path.join(__dirname, '..', 'renderer', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false },
   });
   mainWindow.removeMenu();

@@ -34,6 +34,10 @@ npm start
 
 ## Build installers
 
+**Easiest: GitHub Actions.** Every push builds the Windows installer (`.exe`) and the Mac disk image (`.dmg`) on real Windows and Mac machines. Open the repository's **Actions** tab → latest **Build installers** run → download from **Artifacts**. Pushing a tag such as `v0.1.0` also attaches the files to a GitHub Release.
+
+**On your own computer:**
+
 ```bash
 npm run dist:win
 ```
@@ -42,7 +46,9 @@ npm run dist:win
 npm run dist:mac
 ```
 
-Installers appear in `dist/`. Build the Windows installer on Windows and the macOS one on a Mac.
+Installers appear in `dist/`. Build the Windows installer on Windows and the Mac one on a Mac.
+
+The installers are not code-signed yet. On first run Windows SmartScreen shows "Windows protected your PC": click **More info → Run anyway**. On Mac, right-click the app → **Open**. Buying a code-signing certificate removes these warnings.
 
 ## Tests
 
