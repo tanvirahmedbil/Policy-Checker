@@ -1,0 +1,47 @@
+{
+  "name": "clinic-policy-checker",
+  "productName": "Clinic Policy Checker",
+  "version": "0.1.0",
+  "description": "Desktop app that checks aesthetic clinic social media posts and ads against Meta and Google advertising policies.",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "dist": "electron-builder",
+    "dist:win": "electron-builder --win",
+    "dist:mac": "electron-builder --mac",
+    "dist:linux": "electron-builder --linux"
+  },
+  "author": "Policy Checker",
+  "license": "UNLICENSED",
+  "build": {
+    "appId": "com.policychecker.clinic",
+    "productName": "Clinic Policy Checker",
+    "files": [
+      "src/**/*",
+      "data/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "mac": {
+      "target": "dmg",
+      "category": "public.app-category.business"
+    },
+    "linux": {
+      "target": "AppImage"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.23.0"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  }
+}

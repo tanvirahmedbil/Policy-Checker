@@ -1,0 +1,20 @@
+{
+  "version": "2026.12.20",
+  "notice": "Official policy pages the app watches for changes. If a page moves, edit its URL in Settings > Policy sources, or update this file in the repository so every install picks up the fix.",
+  "sources": [
+    { "id": "meta-ad-standards", "platform": "meta", "name": "Meta Advertising Standards (overview)", "url": "https://transparency.meta.com/policies/ad-standards/" },
+    { "id": "meta-community-standards", "platform": "meta", "name": "Meta Community Standards (organic posts)", "url": "https://transparency.meta.com/policies/community-standards/" },
+    { "id": "meta-health-wellness", "platform": "meta", "name": "Meta Ads: Health and wellness", "url": "https://transparency.meta.com/policies/ad-standards/content-specific-restrictions/health-wellness/" },
+    { "id": "meta-drugs", "platform": "meta", "name": "Meta Ads: Drugs and pharmaceuticals", "url": "https://transparency.meta.com/policies/ad-standards/restricted-goods-services/drugs-pharmaceuticals/" },
+    { "id": "meta-personal-attributes", "platform": "meta", "name": "Meta Ads: Personal attributes", "url": "https://transparency.meta.com/policies/ad-standards/objectionable-content/personal-attributes/" },
+    { "id": "meta-adult-nudity", "platform": "meta", "name": "Meta Ads: Adult nudity and sexual activity", "url": "https://transparency.meta.com/policies/ad-standards/objectionable-content/adult-nudity-sexual-activity/" },
+    { "id": "google-healthcare", "platform": "google", "name": "Google Ads: Healthcare and medicines", "url": "https://support.google.com/adspolicy/answer/176031" },
+    { "id": "google-personalized", "platform": "google", "name": "Google Ads: Personalized advertising", "url": "https://support.google.com/adspolicy/answer/143465" },
+    { "id": "google-misrepresentation", "platform": "google", "name": "Google Ads: Misrepresentation", "url": "https://support.google.com/adspolicy/answer/6020955" },
+    { "id": "google-sexual", "platform": "google", "name": "Google Ads: Sexual content", "url": "https://support.google.com/adspolicy/answer/6023699" },
+    { "id": "google-inappropriate", "platform": "google", "name": "Google Ads: Inappropriate content", "url": "https://support.google.com/adspolicy/answer/6015406" },
+    { "id": "google-editorial", "platform": "google", "name": "Google Ads: Editorial", "url": "https://support.google.com/adspolicy/answer/6021546" },
+    { "id": "google-business-content", "platform": "google", "name": "Google Business Profile: Prohibited and restricted content", "url": "https://support.google.com/contributionpolicy/answer/7400114" },
+    { "id": "google-ads-change-log", "platform": "google", "name": "Google Ads policy change log", "url": "https://support.google.com/adspolicy/announcements/9856111" }
+  ]
+}

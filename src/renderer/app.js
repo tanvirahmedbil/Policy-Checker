@@ -1,0 +1,377 @@
+'use strict';
+/* global api */
+const $ = (sel) => document.querySelector(sel);
+const $$ = (sel) => [...document.querySelectorAll(sel)];
+
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const SEV_LABEL = { none: 'No issues', low: 'Low', medium: 'Medium', high: 'High', danger: 'Danger' };
+const PLATFORM_LABEL = { meta: 'Meta', google: 'Google', both: 'Meta + Google' };
+const SOURCE_LABEL = { rule: 'Rule', ai: 'AI', 'image-checklist': 'Image checklist', 'ad-settings': 'Ad settings' };
+
+let state = null;
+let images = [];
+let contentType = 'post';
+let lastEntry = null;
+
+function fmtDate(iso) {
+  if (!iso) return 'never';
+  return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+function toast(msg, ms = 3500) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.remove('hidden');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.add('hidden'), ms);
+}
+
+// ---------- navigation ----------
+function showView(name) {
+  $$('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.view === name));
+  $$('.view').forEach((v) => v.classList.toggle('active', v.id === `view-${name}`));
+  if (name === 'history') renderHistory();
+  if (name === 'updates') renderUpdates();
+}
+$$('.nav-item').forEach((b) => b.addEventListener('click', () => showView(b.dataset.view)));
+
+// ---------- state ----------
+async function refreshState() {
+  state = await api.getState();
+  const s = state.settings;
+  $('#rules-info').textContent = `Rules v${state.rules.version} (${state.rules.origin}) · ${state.rules.count} rules`;
+  $('#last-check-info').textContent = `Policies checked: ${fmtDate(state.lastPolicyCheck)}`;
+  const unreviewed = state.policyChanges.filter((c) => !c.reviewed).length;
+  $('#changes-badge').textContent = unreviewed;
+  $('#changes-badge').classList.toggle('hidden', unreviewed === 0);
+  $('#ai-hint').textContent = state.hasApiKey ? '' : '(add an API key in Settings)';
+  $('#disclaimer').textContent = state.rules.notice;
+  return s;
+}
+
+function applyDefaults(s) {
+  $('#platform').value = s.defaultPlatform;
+  $('#region').value = s.region;
+  $('#use-ai').checked = s.aiEnabled && state.hasApiKey;
+  $('#use-ai').disabled = !state.hasApiKey;
+  // settings form
+  $('#set-region').value = s.region;
+  $('#set-platform').value = s.defaultPlatform;
+  $('#set-interval').value = String(s.checkIntervalHours);
+  $('#set-autorules').checked = s.autoUpdateRules;
+  $('#set-background').checked = s.runInBackground;
+  $('#set-login').checked = s.openAtLogin;
+  $('#set-ai').checked = s.aiEnabled;
+  $('#set-model').value = s.aiModel;
+  $('#set-effort').value = s.aiEffort;
+  $('#set-policytext').checked = s.aiIncludePolicyText;
+  $('#key-status').textContent = state.hasApiKey ? 'A key is saved (encrypted on this computer).' : 'No key saved.';
+  $('#set-sources').value = (s.customSources || []).map((x) => `${x.platform} | ${x.name} | ${x.url}`).join('\n');
+  $('#set-sources').placeholder = state.sources.map((x) => `${x.platform} | ${x.name} | ${x.url}`).join('\n');
+}
+
+function renderImageChecks() {
+  $('#image-checks').innerHTML = (state.rules.imageChecks || [])
+    .map((c) => `<label class="check"><input type="checkbox" value="${esc(c.id)}" /> ${esc(c.label)}</label>`)
+    .join('');
+}
+
+// ---------- check form ----------
+$$('#seg-type button').forEach((b) => b.addEventListener('click', () => {
+  contentType = b.dataset.value;
+  $$('#seg-type button').forEach((x) => x.classList.toggle('active', x === b));
+  $('#ad-settings').classList.toggle('hidden', contentType !== 'ad');
+}));
+
+function renderImages() {
+  const list = $('#image-list');
+  if (!images.length) { list.textContent = 'No images added'; return; }
+  list.innerHTML = images.map((img, i) => `<span class="chip" title="${esc(img.error || '')}">${esc(img.name)}${img.error ? ' ⚠' : ''}<button type="button" data-i="${i}" aria-label="Remove">×</button></span>`).join('');
+  list.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { images.splice(Number(b.dataset.i), 1); renderImages(); }));
+}
+
+$('#add-images').addEventListener('click', async () => {
+  const picked = await api.pickImages();
+  const bad = picked.filter((p) => p.error);
+  images = images.concat(picked).slice(0, 10);
+  renderImages();
+  if (bad.length) toast(bad.map((b) => `${b.name}: ${b.error}`).join('\n'));
+  else if (picked.length && !$('#use-ai').checked) toast('Images are read only by the AI review. Without it, tick the image checklist instead.', 5000);
+});
+
+$('#check-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const text = $('#content-text').value.trim();
+  const imageFlags = $$('#image-checks input:checked').map((i) => i.value);
+  if (!text && !imageFlags.length && !images.length) { toast('Paste some text, add an image or tick the image checklist first.'); return; }
+  const btn = $('#check-btn');
+  btn.disabled = true;
+  btn.textContent = $('#use-ai').checked ? 'Checking with AI… (up to a minute)' : 'Checking…';
+  try {
+    const entry = await api.checkContent({
+      text,
+      platform: $('#platform').value,
+      contentType,
+      region: $('#region').value,
+      imageFlags,
+      adSettings: contentType === 'ad' ? { minAge: $('#min-age').value, healthAudience: $('#health-audience').checked } : null,
+      useAi: $('#use-ai').checked,
+      images: images.filter((i) => !i.error),
+    });
+    lastEntry = entry;
+    renderResult($('#result'), entry);
+  } catch (err) {
+    toast('Check failed: ' + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Check';
+  }
+});
+
+// ---------- result rendering ----------
+function highlight(snippet, matched) {
+  let html = esc(snippet);
+  for (const m of matched || []) {
+    if (!m) continue;
+    const re = new RegExp(esc(m).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+    html = html.replace(re, (x) => `<mark>${x}</mark>`);
+  }
+  return html;
+}
+
+function findingHtml(f) {
+  return `<div class="finding f-${esc(f.severity)}">
+    <div class="finding-head">
+      <span class="finding-title">${esc(f.title)}</span>
+      <span class="tag sev sev-${esc(f.severity)}">${esc(SEV_LABEL[f.severity] || f.severity)}</span>
+      <span class="tag">${esc(PLATFORM_LABEL[f.platform] || f.platform)}</span>
+      <span class="tag">${esc(SOURCE_LABEL[f.source] || f.source)}</span>
+    </div>
+    ${(f.evidence || []).map((ev) => `<div class="evidence">${highlight(ev, f.matched)}</div>`).join('')}
+    ${f.explanation ? `<p><span class="label">Why: </span>${esc(f.explanation)}</p>` : ''}
+    ${f.fix ? `<p class="fix"><span class="label">Fix: </span>${esc(f.fix)}</p>` : ''}
+    ${f.policyName ? `<p class="small muted">Policy: ${esc(f.policyName)} ${f.policyUrl ? `· <a class="policy-link" data-url="${esc(f.policyUrl)}">open official page</a>` : ''}</p>` : ''}
+  </div>`;
+}
+
+function renderResult(el, entry) {
+  const r = entry.report;
+  el.classList.remove('empty');
+  el.innerHTML = `
+    <div class="overall">
+      <span class="risk-pill sev-${esc(r.overall)}">${esc(SEV_LABEL[r.overall])}</span>
+      <div>
+        <div><b>${r.findings.length}</b> issue${r.findings.length === 1 ? '' : 's'} found</div>
+        <div class="counts">
+          <span>Danger <b>${r.counts.danger}</b></span><span>High <b>${r.counts.high}</b></span>
+          <span>Medium <b>${r.counts.medium}</b></span><span>Low <b>${r.counts.low}</b></span>
+        </div>
+      </div>
+      <div class="score"><div class="score-num">${r.score}</div><div class="small muted">risk score / 100</div></div>
+    </div>
+    ${entry.aiError ? `<div class="warn">AI review not used: ${esc(entry.aiError)}</div>` : ''}
+    ${r.aiSummary ? `<div class="ai-summary"><span class="label">AI summary${entry.aiModel ? ` (${esc(entry.aiModel)})` : ''}: </span>${esc(r.aiSummary)}</div>` : ''}
+    ${r.findings.length ? r.findings.map(findingHtml).join('') : '<p class="muted">No policy problems found by the checks that ran. Still review images and the landing page before publishing.</p>'}
+    ${r.aiNotes && r.aiNotes.length ? `<h2>Notes</h2><ul class="notes">${r.aiNotes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
+    <div class="result-actions">
+      <span class="small muted push-left">${esc(fmtDate(entry.createdAt))} · rules v${esc(entry.rulesVersion)}</span>
+      <button class="btn ghost small" data-act="copy">Copy summary</button>
+      <button class="btn ghost small" data-act="pdf">Export PDF</button>
+    </div>`;
+  el.querySelectorAll('.policy-link').forEach((a) => a.addEventListener('click', () => api.openExternal(a.dataset.url)));
+  el.querySelector('[data-act=copy]').addEventListener('click', () => { navigator.clipboard.writeText(textSummary(entry)); toast('Summary copied'); });
+  el.querySelector('[data-act=pdf]').addEventListener('click', async () => {
+    const p = await api.exportPdf(reportHtml(entry), `policy-check-${entry.createdAt.slice(0, 10)}.pdf`);
+    if (p) toast('Saved: ' + p);
+  });
+}
+
+function textSummary(entry) {
+  const r = entry.report;
+  const lines = [`Overall risk: ${SEV_LABEL[r.overall]} (score ${r.score}/100)`, `Type: ${entry.input.contentType}, platform: ${PLATFORM_LABEL[entry.input.platform]}, region: ${entry.input.region}`, ''];
+  r.findings.forEach((f, i) => {
+    lines.push(`${i + 1}. [${SEV_LABEL[f.severity]}] ${f.title} (${PLATFORM_LABEL[f.platform] || f.platform})`);
+    if (f.evidence && f.evidence.length) lines.push(`   Found: ${f.evidence.join(' | ')}`);
+    if (f.explanation) lines.push(`   Why: ${f.explanation}`);
+    if (f.fix) lines.push(`   Fix: ${f.fix}`);
+    if (f.policyUrl) lines.push(`   Policy: ${f.policyName} — ${f.policyUrl}`);
+  });
+  if (r.aiNotes && r.aiNotes.length) lines.push('', 'Notes:', ...r.aiNotes.map((n) => `- ${n}`));
+  return lines.join('\n');
+}
+
+function reportHtml(entry) {
+  const r = entry.report;
+  const color = { none: '#2f7d4f', low: '#3d6fb6', medium: '#b7791f', high: '#d0542c', danger: '#b3261e' };
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+    body{font-family:Arial,sans-serif;color:#1d1f23;font-size:12px;line-height:1.45}
+    h1{font-size:20px;margin:0 0 4px} .pill{display:inline-block;color:#fff;padding:4px 10px;border-radius:6px;font-weight:bold;text-transform:uppercase}
+    .f{border:1px solid #ddd;border-left:4px solid #999;border-radius:6px;padding:8px 10px;margin:8px 0;page-break-inside:avoid}
+    .ev{font-family:monospace;background:#f6f6f3;padding:4px 6px;border-radius:4px;margin:3px 0} pre{white-space:pre-wrap;background:#f6f6f3;padding:8px;border-radius:4px}
+    .muted{color:#666}</style></head><body>
+    <h1>Social media policy check</h1>
+    <div class="muted">${esc(fmtDate(entry.createdAt))} · ${esc(entry.input.contentType === 'ad' ? 'Paid ad' : 'Organic post')} · ${esc(PLATFORM_LABEL[entry.input.platform])} · Region ${esc(entry.input.region)} · Rules v${esc(entry.rulesVersion)}</div>
+    <p><span class="pill" style="background:${color[r.overall]}">${esc(SEV_LABEL[r.overall])}</span> &nbsp; Risk score ${r.score}/100 · Danger ${r.counts.danger} · High ${r.counts.high} · Medium ${r.counts.medium} · Low ${r.counts.low}</p>
+    <h3>Content checked</h3><pre>${esc(entry.input.text || '(no text)')}</pre>
+    ${r.aiSummary ? `<h3>Summary</h3><p>${esc(r.aiSummary)}</p>` : ''}
+    <h3>Findings</h3>
+    ${r.findings.length ? r.findings.map((f) => `<div class="f" style="border-left-color:${color[f.severity]}">
+      <b>[${esc(SEV_LABEL[f.severity])}] ${esc(f.title)}</b> <span class="muted">· ${esc(PLATFORM_LABEL[f.platform] || f.platform)} · ${esc(SOURCE_LABEL[f.source] || f.source)}</span>
+      ${(f.evidence || []).map((e) => `<div class="ev">${esc(e)}</div>`).join('')}
+      ${f.explanation ? `<div><b>Why:</b> ${esc(f.explanation)}</div>` : ''}
+      ${f.fix ? `<div><b>Fix:</b> ${esc(f.fix)}</div>` : ''}
+      ${f.policyName ? `<div class="muted">Policy: ${esc(f.policyName)} ${f.policyUrl ? '— ' + esc(f.policyUrl) : ''}</div>` : ''}
+    </div>`).join('') : '<p>No issues found.</p>'}
+    ${r.aiNotes && r.aiNotes.length ? `<h3>Notes</h3><ul>${r.aiNotes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
+    <p class="muted" style="margin-top:20px">${esc(state.rules.notice)}</p>
+    </body></html>`;
+}
+
+// ---------- history ----------
+let historyCache = [];
+async function renderHistory() {
+  historyCache = await api.getHistory();
+  drawHistory();
+}
+function drawHistory() {
+  const q = $('#history-search').value.toLowerCase();
+  const lvl = $('#history-filter').value;
+  const items = historyCache.filter((h) => (!q || (h.input.text || '').toLowerCase().includes(q)) && (!lvl || h.report.overall === lvl));
+  const list = $('#history-list');
+  if (!items.length) { list.innerHTML = '<p class="muted">No checks yet.</p>'; return; }
+  list.innerHTML = items.map((h) => `<div class="h-item" data-id="${esc(h.id)}">
+      <span class="risk-pill sev-${esc(h.report.overall)}">${esc(SEV_LABEL[h.report.overall])}</span>
+      <div class="minw0"><div class="h-text">${esc(h.input.text || '(image only)')}</div>
+        <div class="h-meta">${esc(fmtDate(h.createdAt))} · ${esc(h.input.contentType === 'ad' ? 'Ad' : 'Post')} · ${esc(PLATFORM_LABEL[h.input.platform])} · ${h.report.findings.length} issue(s)${h.aiModel ? ' · AI' : ''}</div></div>
+      <button class="btn ghost small" data-del="${esc(h.id)}">Delete</button>
+    </div>`).join('');
+  list.querySelectorAll('.h-item').forEach((row) => row.addEventListener('click', (e) => {
+    if (e.target.dataset.del) return;
+    const entry = historyCache.find((h) => h.id === row.dataset.id);
+    $('#content-text').value = entry.input.text || '';
+    showView('check');
+    renderResult($('#result'), entry);
+  }));
+  list.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async (e) => {
+    e.stopPropagation();
+    if (!confirm('Delete this check from history?')) return;
+    await api.deleteHistoryItem(b.dataset.del);
+    renderHistory();
+  }));
+}
+$('#history-search').addEventListener('input', drawHistory);
+$('#history-filter').addEventListener('change', drawHistory);
+
+// ---------- policy updates ----------
+async function renderUpdates() {
+  await refreshState();
+  const changes = state.policyChanges;
+  $('#changes-list').innerHTML = changes.length ? changes.map((c) => `<div class="change ${c.reviewed ? 'reviewed' : ''}">
+      <div class="change-head">
+        <span class="tag">${esc(PLATFORM_LABEL[c.platform] || c.platform)}</span>
+        <span class="finding-title">${esc(c.name)}</span>
+        <span class="small muted">${esc(fmtDate(c.detectedAt))}</span>
+        <a class="policy-link" data-url="${esc(c.url)}">open page</a>
+        ${c.reviewed ? '<span class="tag">Reviewed</span>' : `<button class="btn ghost small" data-rev="${esc(c.id)}">Mark reviewed</button>`}
+      </div>
+      <div class="small muted">${c.addedCount} line(s) added · ${c.removedCount} line(s) removed</div>
+      <details><summary class="small">Show changed text</summary><div class="diff">
+        ${c.added.map((l) => `<div class="add">+ ${esc(l)}</div>`).join('')}
+        ${c.removed.map((l) => `<div class="del">− ${esc(l)}</div>`).join('')}
+      </div></details>
+    </div>`).join('') : '<p class="muted">No changes detected yet. The first run saves a baseline copy of each page; later runs compare against it.</p>';
+  $('#changes-list').querySelectorAll('[data-rev]').forEach((b) => b.addEventListener('click', async () => { await api.markChangeReviewed(b.dataset.rev); renderUpdates(); }));
+
+  $('#sources-list').innerHTML = state.sources.map((s) => {
+    const st = state.sourceState[s.id] || {};
+    const status = st.error ? `<span class="status-dot err"></span><span class="small" title="${esc(st.error)}">Error: ${esc(st.error)}</span>`
+      : st.lastSuccess ? `<span class="status-dot ok"></span><span class="small muted">Read ${esc(fmtDate(st.lastSuccess))}</span>`
+      : '<span class="status-dot"></span><span class="small muted">Not checked yet</span>';
+    return `<div class="src"><span class="tag">${esc(PLATFORM_LABEL[s.platform] || s.platform)}</span>
+      <div class="minw0"><div>${esc(s.name)}</div><a class="policy-link" data-url="${esc(s.url)}">${esc(s.url)}</a></div>
+      <div>${status}</div></div>`;
+  }).join('');
+  document.querySelectorAll('#view-updates .policy-link').forEach((a) => a.addEventListener('click', () => api.openExternal(a.dataset.url)));
+}
+
+$('#run-check-btn').addEventListener('click', async () => {
+  $('#run-check-btn').disabled = true;
+  try { await api.runPolicyCheck(); } finally { $('#run-check-btn').disabled = false; }
+});
+$('#update-rules-btn').addEventListener('click', async () => {
+  const res = await api.updateRules();
+  const r = res['rules.json'];
+  toast(r.error ? `Could not download rules: ${r.error}` : r.updated ? `Rules updated to v${r.version}` : `Rules are up to date (v${r.version})`);
+  await refreshState();
+});
+api.onPolicyCheckStarted(() => { $('#check-progress').classList.remove('hidden'); $('#check-progress').textContent = 'Starting policy check…'; });
+api.onPolicyCheckProgress((p) => { $('#check-progress').textContent = `Reading page ${p.index} of ${p.total}: ${p.name}`; });
+api.onPolicyCheckFinished((res) => {
+  $('#check-progress').classList.add('hidden');
+  if (res && res.results) {
+    const failed = res.results.filter((r) => !r.ok).length;
+    toast(`Policy check done: ${res.results.length - failed} page(s) read${failed ? `, ${failed} failed (see list)` : ''}.`);
+  }
+  refreshState().then(() => { if ($('#view-updates').classList.contains('active')) renderUpdates(); });
+});
+api.onPolicyChanged(() => refreshState());
+
+// ---------- settings ----------
+function bindSetting(sel, key, transform = (el) => el.value) {
+  $(sel).addEventListener('change', async (e) => {
+    await api.saveSettings({ [key]: transform(e.target) });
+    const s = await refreshState();
+    applyDefaults(s);
+    toast('Saved');
+  });
+}
+bindSetting('#set-region', 'region');
+bindSetting('#set-platform', 'defaultPlatform');
+bindSetting('#set-interval', 'checkIntervalHours', (el) => Number(el.value));
+bindSetting('#set-autorules', 'autoUpdateRules', (el) => el.checked);
+bindSetting('#set-background', 'runInBackground', (el) => el.checked);
+bindSetting('#set-login', 'openAtLogin', (el) => el.checked);
+bindSetting('#set-ai', 'aiEnabled', (el) => el.checked);
+bindSetting('#set-model', 'aiModel');
+bindSetting('#set-effort', 'aiEffort');
+bindSetting('#set-policytext', 'aiIncludePolicyText', (el) => el.checked);
+
+$('#save-key').addEventListener('click', async () => {
+  try {
+    const ok = await api.saveApiKey($('#set-apikey').value);
+    $('#set-apikey').value = '';
+    const s = await refreshState();
+    applyDefaults(s);
+    toast(ok ? 'API key saved' : 'API key removed');
+  } catch (err) {
+    toast(err.message);
+  }
+});
+
+$('#save-sources').addEventListener('click', async () => {
+  const lines = $('#set-sources').value.split('\n').map((l) => l.trim()).filter(Boolean);
+  const parsed = [];
+  for (const [i, line] of lines.entries()) {
+    const [platform, name, url] = line.split('|').map((x) => (x || '').trim());
+    if (!['meta', 'google'].includes(platform) || !name || !/^https?:\/\//.test(url || '')) {
+      toast(`Line ${i + 1} is not in the form "meta | name | https://…"`);
+      return;
+    }
+    parsed.push({ id: `custom-${i}-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`, platform, name, url });
+  }
+  await api.saveSettings({ customSources: parsed.length ? parsed : null });
+  applyDefaults(await refreshState());
+  toast(parsed.length ? `Saved ${parsed.length} sources` : 'Using the default source list');
+});
+$('#reset-sources').addEventListener('click', async () => {
+  await api.saveSettings({ customSources: null });
+  applyDefaults(await refreshState());
+  toast('Using the default source list');
+});
+
+// ---------- start ----------
+(async () => {
+  const s = await refreshState();
+  applyDefaults(s);
+  renderImageChecks();
+})();
