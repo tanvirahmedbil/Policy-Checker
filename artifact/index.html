@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Este content compliance</title>
+<meta name="claude:search" content="A compliance studio for an aesthetic clinic's social media. Drop in images, videos and a caption, choose post or ad, and it rates them against Meta and Google policies as Clear, Low, Mid, High or Danger, with each violation, notes and fixes on request. A policy watch tab searches for the latest policy changes and a history tab keeps past checks. Minimal, refined white and champagne design.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Jost:wght@300;400;500&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#121011);--panel:light-dark(#faf8f5,#1b1819);--line:light-dark(#e8e2da,#2e2a2b);
+--ink:light-dark(#1f1a1c,#f2ede8);--mute:light-dark(#6f6669,#a89fa2);
+--brand:light-dark(#8a6a4f,#cfae8c);--brand-ink:light-dark(#ffffff,#1a1412);--brand-soft:light-dark(#f3ece4,#2a2320);
+--low:light-dark(#5b7a8c,#8fb2c6);--mid:light-dark(#b07d1a,#e2b356);--high:light-dark(#c4521f,#f08a5b);--danger:light-dark(#9e1b32,#f0647c);--clear:light-dark(#4d6b5a,#8fc0a3);
+--serif:"Cormorant Garamond",Georgia,serif;--sans:Jost,"Helvetica Neue",Arial,sans-serif;--r:14px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:300 16px/1.6 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--serif);font-weight:600;line-height:1.08;margin:0}
+h1{font-size:clamp(34px,5vw,50px)}h2{font-size:clamp(26px,3.4vw,34px)}h3{font-size:22px}
+a{color:var(--brand)}strong,b{font-weight:500}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
+.scroll{overflow-x:auto}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:20px;min-height:68px;flex-wrap:wrap}
+.mark{display:flex;align-items:baseline;gap:12px;text-decoration:none;color:var(--ink)}
+.mark b{font:600 30px/1 var(--serif);letter-spacing:.02em}
+.mark span{color:var(--mute);font-size:14px}
+nav{display:flex;gap:4px;margin-inline-start:auto;flex-wrap:wrap}
+nav a{padding:10px 16px;border-radius:99px;text-decoration:none;color:var(--mute);font-size:15px;transition:background .25s,color .25s}
+nav a:hover{color:var(--ink)}
+nav a[aria-current=page]{background:var(--brand-soft);color:var(--ink)}
+.pill{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);padding:6px 12px;border:1px solid var(--line);border-radius:99px;background:none}
+.pill i{width:7px;height:7px;border-radius:50%;background:var(--clear)}
+.pill.stale i{background:var(--mid)}
+
+/* views */
+main{padding:clamp(24px,4vw,48px) 0 80px}
+.view{display:none;animation:rise .5s cubic-bezier(.2,.7,.2,1)}
+.view.on{display:block}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.lead{color:var(--mute);max-width:62ch;margin:12px 0 0;font-size:17px}
+.head{margin-bottom:28px}
+
+/* studio */
+.studio{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:clamp(20px,3vw,36px);align-items:start}
+@media(max-width:900px){.studio{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:clamp(18px,2.4vw,28px)}
+.drop{display:grid;place-items:center;text-align:center;gap:10px;border:1.5px dashed color-mix(in srgb,var(--brand) 45%,var(--line));border-radius:var(--r);padding:32px 18px;background:var(--bg);transition:border-color .25s,background .25s;cursor:pointer}
+.drop:hover,.drop.over{border-color:var(--brand);background:var(--brand-soft)}
+.drop svg{width:40px;height:40px;stroke:var(--brand)}
+.drop p{margin:0;color:var(--mute);font-size:14px}
+.drop strong{font:500 17px var(--sans);color:var(--ink)}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px;margin-top:14px}
+.thumbs:empty{display:none}
+.th{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--line)}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+.th .tag{position:absolute;left:6px;bottom:6px;font-size:11px;padding:2px 7px;border-radius:99px;background:rgba(20,16,18,.72);color:#fff}
+.th button{position:absolute;top:5px;right:5px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(20,16,18,.72);color:#fff;font-size:15px;line-height:1}
+.th.busy::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.35),transparent 70%);background-size:200% 100%;animation:sheen 1.2s infinite}
+@keyframes sheen{to{background-position:-200% 0}}
+label.f{display:block;font-size:14px;color:var(--mute);margin:20px 0 8px}
+textarea,input[type=number],select{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:16px;font-weight:300;transition:border-color .2s}
+textarea:focus,input:focus,select:focus{border-color:var(--brand);outline:none}
+textarea{resize:vertical;min-height:120px;line-height:1.55}
+#transcript{min-height:64px}
+.seg{display:inline-flex;background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:3px;flex-wrap:wrap}
+.seg button{border:0;background:none;padding:9px 16px;border-radius:99px;font-size:14px;color:var(--mute);min-height:40px;transition:background .25s,color .25s}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.opts{display:flex;flex-wrap:wrap;gap:14px 18px;margin-top:20px;align-items:end}
+.opts>div{display:grid;gap:8px}
+.opts small{font-size:13px;color:var(--mute)}
+.adset{display:none;grid-template-columns:minmax(0,140px) minmax(0,1fr);gap:14px;margin-top:16px;align-items:center}
+.adset.on{display:grid}
+.chk{display:flex;gap:10px;align-items:center;font-size:15px;min-height:44px;cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:var(--brand)}
+details.more{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+details.more summary{cursor:pointer;font-size:14px;color:var(--mute);min-height:32px}
+.flags{display:grid;gap:2px;margin-top:6px}
+.go{display:flex;gap:12px;align-items:center;margin-top:24px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 26px;border-radius:99px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);font-size:15px;font-weight:400;letter-spacing:.01em;transition:transform .2s,opacity .2s,background .25s}
+.btn:hover{transform:translateY(-1px)}
+.btn:disabled{opacity:.45;transform:none;cursor:default}
+.btn.ghost{background:none;color:var(--ink);border-color:var(--line)}
+.btn.ghost:hover{border-color:var(--ink)}
+.btn.sm{min-height:40px;padding:0 16px;font-size:14px}
+.btn.gold{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.hint{font-size:13px;color:var(--mute)}
+
+/* result */
+.result{position:sticky;top:92px}
+@media(max-width:900px){.result{position:static}}
+.empty{text-align:center;padding:48px 20px}
+.empty h3{margin-bottom:8px}
+.empty p{color:var(--mute);margin:0 auto;max-width:40ch}
+.scale{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:26px 0 8px}
+.scale div{height:6px;border-radius:99px;background:var(--line);transition:background .5s}
+.scale-l{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;font-size:12px;color:var(--mute)}
+.verdict{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.verdict .word{font:600 clamp(44px,6vw,64px)/1 var(--serif)}
+.verdict .meta{color:var(--mute);font-size:14px;text-align:end}
+.score{font:500 30px/1 var(--sans)}
+.counts{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.chip{display:inline-flex;align-items:center;gap:7px;font-size:13px;padding:5px 12px;border-radius:99px;border:1px solid var(--line);background:var(--bg)}
+.chip i{width:8px;height:8px;border-radius:50%}
+.summary{margin:18px 0 0;font-size:16px}
+.status{display:flex;gap:12px;align-items:center;margin-top:18px;padding:12px 16px;border-radius:10px;background:var(--brand-soft);font-size:14px}
+.status:empty{display:none}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--brand);animation:sp 0.9s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+.findings{display:grid;gap:12px;margin-top:22px}
+.fd{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:16px 18px;animation:rise .45s cubic-bezier(.2,.7,.2,1) both}
+.fd-h{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.fd-h h4{margin:6px 0 0;font:500 16px/1.35 var(--sans)}
+.sev{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;padding:3px 10px;border-radius:99px;color:#fff;flex:none}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.tags span{font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:2px 9px}
+.ev{margin:12px 0 0;padding:0 0 0 12px;border-left:2px solid var(--line);font-size:14px;color:var(--mute);list-style:none}
+.ev li+li{margin-top:4px}
+.fd p{margin:10px 0 0;font-size:15px}
+.fd .lbl{font-size:12px;color:var(--mute);display:block;margin-top:12px}
+.fd-a{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.fd-a a{font-size:14px}
+.fix{display:none;margin-top:12px;padding:12px 14px;border-radius:10px;background:var(--brand-soft);font-size:15px}
+.fix.on{display:block;animation:rise .35s ease both}
+.notes{margin:22px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+.notes li{padding-left:18px;position:relative;font-size:15px}
+.notes li::before{content:"";position:absolute;left:0;top:.7em;width:7px;height:1px;background:var(--brand)}
+.rew{margin-top:22px}
+.rew pre{white-space:pre-wrap;font:300 15px/1.6 var(--sans);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px;margin:10px 0 0}
+.ract{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+.err{color:var(--danger);font-size:14px;margin-top:12px}
+.disc{font-size:12.5px;color:var(--mute);margin-top:18px}
+
+/* policy */
+.pol-top{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:900px){.pol-top{grid-template-columns:minmax(0,1fr)}}
+.big{font:600 clamp(40px,5vw,56px)/1 var(--serif)}
+.upd{display:grid;gap:12px;margin-top:22px}
+.up{display:grid;grid-template-columns:110px minmax(0,1fr);gap:16px;padding:18px 0;border-top:1px solid var(--line)}
+@media(max-width:600px){.up{grid-template-columns:minmax(0,1fr);gap:6px}}
+.up time{font-size:13px;color:var(--mute)}
+.up h4{margin:0;font:500 17px/1.35 var(--sans)}
+.up p{margin:6px 0 0;font-size:15px}
+.src{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:16px}
+.src a{display:block;padding:14px 16px;border:1px solid var(--line);border-radius:12px;text-decoration:none;color:var(--ink);font-size:14px;transition:border-color .2s}
+.src a:hover{border-color:var(--brand)}
+.src a small{display:block;color:var(--mute);font-size:12px}
+.section{margin-top:48px}
+.links{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;font-size:13px}
+
+/* history */
+.hist{display:grid;gap:0;margin-top:8px}
+.hr{display:grid;grid-template-columns:120px minmax(0,1fr) auto auto;gap:16px;align-items:center;padding:16px 4px;border-top:1px solid var(--line);cursor:pointer;transition:background .2s}
+.hr:hover{background:var(--panel)}
+.hr time{font-size:13px;color:var(--mute)}
+.hr .cap{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hr .cap small{display:block;color:var(--mute);font-size:12px}
+.hr button{border:0;background:none;color:var(--mute);font-size:13px;min-height:40px;padding:0 8px}
+@media(max-width:600px){.hr{grid-template-columns:minmax(0,1fr) auto}.hr time{grid-column:1/-1}.hr button{display:none}}
+footer{border-top:1px solid var(--line);padding:24px 0;color:var(--mute);font-size:13px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="mark" href="#check"><b>Este</b><span>Content compliance</span></a>
+  <nav>
+    <a href="#check" data-v="check">Check content</a>
+    <a href="#policies" data-v="policies">Policy watch</a>
+    <a href="#history" data-v="history">History</a>
+  </nav>
+  <button class="pill" id="polPill" type="button"><i></i><span>Policies: not checked yet</span></button>
+</div></header>
+
+<main class="wrap">
+  <!-- CHECK -->
+  <section class="view" id="v-check">
+    <div class="head">
+      <h1>Is this post safe to publish?</h1>
+      <p class="lead">Add the images, videos and caption. Each piece is checked against Meta and Google policies for posts and ads, with Bangladesh law in mind.</p>
+    </div>
+    <div class="studio">
+      <div class="card">
+        <input type="file" id="file" accept="image/*,video/*" multiple hidden>
+        <div class="drop" id="drop" role="button" tabindex="0" aria-label="Add images or videos">
+          <svg viewBox="0 0 48 48" fill="none" stroke-width="1.4"><rect x="6" y="10" width="36" height="28" rx="4"/><circle cx="17" cy="20" r="3.5"/><path d="M6 33l10-9 8 7 6-5 12 10"/></svg>
+          <strong>Drop images or videos</strong>
+          <p>or click to choose · JPG, PNG, WebP, MP4, MOV</p>
+        </div>
+        <div class="thumbs" id="thumbs"></div>
+
+        <label class="f" for="caption">Caption or ad text</label>
+        <textarea id="caption" placeholder="Paste the caption, headline or ad copy. English, Bangla or both."></textarea>
+        <label class="f" for="transcript">Video voice-over or on-screen text (optional)</label>
+        <textarea id="transcript" placeholder="What is said or written in the video. Speech can't be heard from the file, so add it here."></textarea>
+
+        <div class="opts">
+          <div><small>Format</small>
+            <div class="seg" id="segType"><button type="button" data-v="post" aria-pressed="true">Organic post</button><button type="button" data-v="ad" aria-pressed="false">Paid ad</button></div></div>
+          <div><small>Platform</small>
+            <div class="seg" id="segPlat"><button type="button" data-v="both" aria-pressed="true">Both</button><button type="button" data-v="meta" aria-pressed="false">Meta</button><button type="button" data-v="google" aria-pressed="false">Google</button></div></div>
+          <div style="min-width:170px"><small>Region</small>
+            <select id="region"><option value="BD">Bangladesh</option><option value="UAE">UAE</option><option value="UK">United Kingdom</option><option value="EU">European Union</option><option value="AU">Australia</option><option value="US">United States</option><option value="OTHER">Other</option></select></div>
+        </div>
+        <div class="adset" id="adset">
+          <div><label class="f" for="minAge" style="margin-top:0">Minimum age</label><input type="number" id="minAge" min="13" max="65" value="18"></div>
+          <label class="chk"><input type="checkbox" id="healthAud"> Audience uses health interests or remarketing</label>
+        </div>
+        <details class="more"><summary>Tick what the images show (used when AI review is off)</summary><div class="flags" id="flags"></div></details>
+
+        <div class="go">
+          <button class="btn" id="run" type="button">Check content</button>
+          <button class="btn ghost" id="clear" type="button">Clear</button>
+          <span class="hint" id="aiHint"></span>
+        </div>
+      </div>
+
+      <div class="result">
+        <div class="card" id="result">
+          <div class="empty">
+            <h3>Results appear here</h3>
+            <p>Every issue gets a risk level, the policy it breaks, why it matters and, when you ask, how to fix it.</p>
+          </div>
+          <div class="scale" aria-hidden="true"><div></div><div></div><div></div><div></div><div></div></div>
+          <div class="scale-l"><span>Clear</span><span>Low</span><span>Mid</span><span>High</span><span>Danger</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- POLICIES -->
+  <section class="view" id="v-policies">
+    <div class="pol-top">
+      <div>
+        <h1>Policy watch</h1>
+        <p class="lead">Searches Meta and Google's official policy pages and announcements for changes that affect aesthetic clinics. It runs by itself when the last check is over 7 days old, and the findings feed every AI review.</p>
+        <div class="go"><button class="btn gold" id="polRun" type="button">Check for updates now</button><span class="hint" id="polHint"></span></div>
+        <div class="status" id="polStatus"></div>
+      </div>
+      <div class="card">
+        <span class="hint">Last checked</span>
+        <div class="big" id="polWhen">Never</div>
+        <p class="hint" id="polRules" style="margin:12px 0 0"></p>
+      </div>
+    </div>
+    <div class="section">
+      <h2 id="polTitle">Latest changes</h2>
+      <p class="lead" id="polSum">No check has run yet. Press the button above.</p>
+      <div class="upd" id="polList"></div>
+      <div class="links" id="polSrcs"></div>
+    </div>
+    <div class="section">
+      <h2>Official policy pages</h2>
+      <div class="src" id="srcList"></div>
+    </div>
+    <div class="section" id="logWrap" hidden>
+      <h2>Earlier checks</h2>
+      <div class="hist" id="polLog"></div>
+    </div>
+  </section>
+
+  <!-- HISTORY -->
+  <section class="view" id="v-history">
+    <div class="head"><h1>History</h1><p class="lead" id="histLead">Every check is saved here for the team. Open one to see its full report.</p></div>
+    <div class="hist" id="histList"></div>
+  </section>
+</main>
+<footer><div class="wrap">A screening aid built from the published Meta and Google policies. It is not legal advice; confirm with the policy page linked in each finding.</div></footer>
+
+<script>
+{
+const $ = (s, r = document) => r.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl = u => /^https:\/\//i.test(String(u || '')) ? String(u) : '';
+const ORDER = ['none','low','medium','high','danger'];
+const NAME = {none:'Clear',low:'Low',medium:'Mid',high:'High',danger:'Danger'};
+const PTS = {low:1,medium:3,high:6,danger:10};
+const rank = s => Math.max(0, ORDER.indexOf(s));
+const PLAT = {meta:'Meta',google:'Google',both:'Meta + Google'};
+const col = s => `var(--${s === 'medium' ? 'mid' : s === 'none' ? 'clear' : s})`;
+const today = () => { const d = new Date(); return d.toLocaleDateString(undefined, {day:'numeric', month:'short', year:'numeric'}); };
+const fmtDate = ms => new Date(ms).toLocaleDateString(undefined, {day:'numeric', month:'short', year:'numeric'});
+const ago = ms => { const d = Math.floor((Date.now() - ms) / 864e5); return d <= 0 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago'; };
+
+const S = { rules: null, sources: [], media: [], type: 'post', plat: 'both', report: null, sample: null, db: null, digest: null, imgLimit: 0, web: false, history: [] };
+
+/* ---------- routing ---------- */
+function route() {
+  const v = ['check','policies','history'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'check';
+  document.querySelectorAll('.view').forEach(e => e.classList.toggle('on', e.id === 'v-' + v));
+  document.querySelectorAll('nav a').forEach(a => a.dataset.v === v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  if (v === 'history') renderHistory();
+  scrollTo(0, 0);
+}
+addEventListener('hashchange', route);
+$('#polPill').onclick = () => location.hash = 'policies';
+
+/* ---------- segmented controls ---------- */
+function seg(id, key, after) {
+  $(id).addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    S[key] = b.dataset.v;
+    $(id).querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    after && after();
+  });
+}
+seg('#segType', 'type', () => $('#adset').classList.toggle('on', S.type === 'ad'));
+seg('#segPlat', 'plat');
+
+/* ---------- media ---------- */
+const drop = $('#drop'), fileIn = $('#file');
+drop.onclick = () => fileIn.click();
+drop.onkeydown = e => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), fileIn.click());
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); addFiles(e.dataTransfer.files); };
+fileIn.onchange = () => { addFiles(fileIn.files); fileIn.value = ''; };
+
+function toBlob(canvas) { return new Promise(r => canvas.toBlob(r, 'image/jpeg', .84)); }
+function drawScaled(src, w, h, max = 1024) {
+  const k = Math.min(1, max / Math.max(w, h));
+  const c = document.createElement('canvas');
+  c.width = Math.round(w * k); c.height = Math.round(h * k);
+  c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+  return toBlob(c);
+}
+async function shrinkImage(file) {
+  const bmp = await createImageBitmap(file);
+  const b = await drawScaled(bmp, bmp.width, bmp.height);
+  bmp.close && bmp.close();
+  return b;
+}
+function seek(v, t) {
+  return new Promise((res, rej) => {
+    const to = setTimeout(() => rej(new Error('The video took too long to read.')), 8000);
+    v.onseeked = () => { clearTimeout(to); res(); };
+    v.currentTime = t;
+  });
+}
+async function videoFrames(file, n = 6) {
+  const url = URL.createObjectURL(file);
+  const v = document.createElement('video');
+  v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
+  try {
+    await new Promise((res, rej) => {
+      v.onloadeddata = res;
+      v.onerror = () => rej(new Error('This browser cannot read that video format. Try exporting it as MP4.'));
+    });
+    const d = isFinite(v.duration) && v.duration > 0 ? v.duration : 1;
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const t = Math.min(d - 0.05, d * (i + 0.5) / n);
+      await seek(v, Math.max(0, t));
+      out.push({ blob: await drawScaled(v, v.videoWidth, v.videoHeight, 900), t });
+    }
+    return { frames: out, duration: d };
+  } finally { URL.revokeObjectURL(url); }
+}
+const mmss = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+
+async function addFiles(list) {
+  for (const f of list) {
+    const isVid = f.type.startsWith('video/'), isImg = f.type.startsWith('image/');
+    if (!isVid && !isImg) continue;
+    const m = { id: Math.random().toString(36).slice(2), name: f.name, kind: isVid ? 'video' : 'image', busy: true, blobs: [], thumb: '' };
+    S.media.push(m); renderThumbs();
+    try {
+      if (isImg) { const b = await shrinkImage(f); m.blobs = [{ blob: b }]; }
+      else { const r = await videoFrames(f); m.blobs = r.frames; m.duration = r.duration; }
+      m.thumb = URL.createObjectURL(m.blobs[0].blob);
+    } catch (e) { m.error = e.message || 'Could not read this file.'; }
+    m.busy = false; renderThumbs();
+  }
+}
+function renderThumbs() {
+  $('#thumbs').innerHTML = S.media.map(m => `<div class="th${m.busy ? ' busy' : ''}" title="${esc(m.error || m.name)}">
+    ${m.thumb ? `<img src="${m.thumb}" alt="${esc(m.name)}">` : ''}
+    <span class="tag">${m.error ? 'Unreadable' : m.kind === 'video' ? 'Video ' + (m.duration ? mmss(m.duration) : '') : 'Image'}</span>
+    <button type="button" data-rm="${m.id}" aria-label="Remove ${esc(m.name)}">×</button></div>`).join('');
+}
+$('#thumbs').onclick = e => {
+  const id = e.target.dataset && e.target.dataset.rm; if (!id) return;
+  const m = S.media.find(x => x.id === id); if (m && m.thumb) URL.revokeObjectURL(m.thumb);
+  S.media = S.media.filter(x => x.id !== id); renderThumbs();
+};
+
+/* ---------- rule engine (ported from the desktop app) ---------- */
+function resolveSev(rule, type, region) {
+  let s = typeof rule.severity === 'string' ? rule.severity : (rule.severity && rule.severity[type]) || 'low';
+  const r = rule.regionSeverity && rule.regionSeverity[region];
+  if (r && rank(r) > rank(s)) s = r;
+  return s;
+}
+const applies = (r, p, t) => (p === 'both' || !r.platforms || r.platforms.includes(p)) && (!r.contentTypes || r.contentTypes.includes(t));
+const platOf = (ps, sel) => sel !== 'both' ? sel : (ps && ps.length === 1 ? ps[0] : 'both');
+function matches(rule, text) {
+  const out = [], seen = new Set();
+  for (const p of rule.patterns || []) {
+    let re; try { re = new RegExp(p, rule.caseSensitive ? 'g' : 'gi'); } catch { continue; }
+    let m;
+    while ((m = re.exec(text))) {
+      if (!m[0].length) { re.lastIndex++; continue; }
+      const k = m[0].toLowerCase();
+      if (!seen.has(k)) {
+        seen.add(k);
+        const a = Math.max(0, m.index - 40), b = Math.min(text.length, m.index + m[0].length + 40);
+        out.push((a ? '…' : '') + text.slice(a, b).replace(/\s+/g, ' ').trim() + (b < text.length ? '…' : ''));
+      }
+      if (out.length >= 6) return out;
+    }
+  }
+  return out;
+}
+function ruleCheck(inp) {
+  const R = S.rules, f = [], byId = Object.fromEntries(R.rules.map(r => [r.id, r]));
+  for (const r of R.rules) {
+    if (!applies(r, inp.plat, inp.type)) continue;
+    const ev = matches(r, inp.text); if (!ev.length) continue;
+    f.push({ src: 'Rule', title: r.title, platform: platOf(r.platforms, inp.plat), severity: resolveSev(r, inp.type, inp.region), policy: r.policy && r.policy.name, url: r.policy && r.policy.url, evidence: ev, why: r.note, fix: r.fix });
+  }
+  for (const id of inp.flags) {
+    const c = (R.imageChecks || []).find(x => x.id === id); if (!c || !applies(c, inp.plat, inp.type)) continue;
+    const ref = c.ruleRef ? byId[c.ruleRef] : null, pol = c.policy || (ref && ref.policy) || {};
+    f.push({ src: 'Image checklist', title: c.title || (ref ? ref.title + ' (image)' : c.label), platform: platOf(c.platforms, inp.plat), severity: resolveSev({ severity: c.severity, regionSeverity: ref && ref.regionSeverity }, inp.type, inp.region), policy: pol.name, url: pol.url, evidence: [c.label], why: c.note || (ref && ref.note), fix: c.fix || (ref && ref.fix) });
+  }
+  if (inp.type === 'ad') {
+    const cs = Object.fromEntries((R.adSettingChecks || []).map(c => [c.id, c])), fl = [];
+    if (inp.minAge > 0 && inp.minAge < 18) fl.push(['ad-age-under-18', 'Minimum audience age is ' + inp.minAge]);
+    if (inp.health) fl.push(['ad-health-remarketing', 'Audience uses health-based interests or remarketing']);
+    for (const [id, ev] of fl) {
+      const c = cs[id]; if (!c || !applies(c, inp.plat, inp.type)) continue;
+      f.push({ src: 'Ad settings', title: c.title, platform: platOf(c.platforms, inp.plat), severity: c.severity, policy: c.policy.name, url: c.policy.url, evidence: [ev], why: c.note, fix: c.fix });
+    }
+  }
+  return f;
+}
+function summarize(f, aiOverall) {
+  const counts = { danger: 0, high: 0, medium: 0, low: 0 }; let pts = 0, overall = 'none';
+  for (const x of f) { if (counts[x.severity] !== undefined) counts[x.severity]++; pts += PTS[x.severity] || 0; if (rank(x.severity) > rank(overall)) overall = x.severity; }
+  if (aiOverall && rank(aiOverall) > rank(overall)) overall = aiOverall;
+  return { counts, overall, score: Math.min(100, pts * 5) };
+}
+
+/* ---------- AI ---------- */
+const SYS = `You are a compliance reviewer for Este, an aesthetic / cosmetic treatment hospital in Bangladesh (injectables, fillers, skin, laser, hair, body contouring, weight management). You check social media content against Meta (Facebook/Instagram) and Google (Google Ads, Google Business Profile, YouTube) policies.
+
+Severity scale:
+- low: unlikely to be rejected, but weakens delivery or is poor practice.
+- medium: may be rejected, restricted or reported; should be fixed.
+- high: likely to be rejected or removed, or may lead to account restrictions.
+- danger: clear breach that risks account suspension or breaks the law in the clinic's region (e.g. promoting prescription-only medicines to the public, nudity in ads, targeting minors).
+
+Rules:
+- Organic posts are judged against Community Standards and local law; paid ads against the stricter Advertising Standards / Google Ads policies. Say which applies.
+- Bangladesh: the Drugs and Cosmetics Act 2023 restricts advertising medicines (e.g. botulinum toxin) to the public without DGDA approval. Skin whitening / fairness claims count as negative self-perception.
+- Content may be Bangla, English or mixed. Quote evidence in the original words; write explanations in English.
+- Look closely at every image and video frame: before/after comparisons, zoomed body parts, nudity or underwear, needles, blood, bruising, product vials or brand names, people who may be under 18, text overlays (read them), logos, price badges.
+- Name the media item in evidence (e.g. "Image 2" or "Video 1 at 0:12").
+- Only report real issues. If fine, return an empty violations list and overall_risk "none".
+- Use official policy URLs from the reference list when one fits; never invent URLs.
+- "notes" are short extra tips: targeting settings, disclaimers to add, landing page checks.`;
+
+function reference() {
+  const L = ['# Built-in rules'];
+  for (const r of S.rules.rules) L.push(`- ${r.title} [${(r.platforms || []).join('/')}] — ${r.policy ? r.policy.name + ' ' + r.policy.url : ''}`);
+  L.push('', '# Official policy pages');
+  for (const s of S.sources) L.push(`- ${s.name}: ${s.url}`);
+  if (S.digest && S.digest.updates && S.digest.updates.length) {
+    L.push('', `# Recent policy changes (found ${fmtDate(S.digest.at)})`);
+    for (const u of S.digest.updates) L.push(`- [${u.platform}] ${u.date || ''} ${u.title}: ${u.summary}`);
+  }
+  return L.join('\n');
+}
+const SCHEMA = `{"overall_risk":"none|low|medium|high|danger","summary":"2 sentences","violations":[{"title":"","platform":"meta|google|both","severity":"low|medium|high|danger","policy_name":"","policy_url":"https://…","evidence":"quote or media item + what is shown","explanation":"why it breaks the policy","fix":"concrete fix or rewrite"}],"notes":[""]}`;
+
+async function aiReview(inp, imgs, labels) {
+  const prompt = `${SYS}\n\n${reference()}\n\n---\nReview this ${inp.type === 'ad' ? 'PAID AD' : 'ORGANIC POST'} for ${PLAT[inp.plat]}. Region: ${inp.region}.${inp.type === 'ad' ? `\nAudience minimum age: ${inp.minAge || 'not set'}. Health interests / remarketing: ${inp.health ? 'yes' : 'no'}.` : ''}
+Attached images, in order: ${labels.length ? labels.join('; ') : 'none'}.
+
+Caption / ad text:
+"""
+${inp.caption || '(none)'}
+"""
+${inp.transcript ? `Video voice-over / on-screen text:\n"""\n${inp.transcript}\n"""` : ''}
+
+Reply with JSON only, in this shape:\n${SCHEMA}`;
+  const r = await S.sample.json(prompt, { images: imgs, modelTier: 'complex' });
+  if (!r || !Array.isArray(r.violations)) throw new Error('The AI review returned an unexpected answer.');
+  return {
+    overall: ORDER.includes(r.overall_risk) ? r.overall_risk : null,
+    summary: String(r.summary || ''),
+    notes: (r.notes || []).map(String).filter(Boolean),
+    findings: r.violations.map(v => ({ src: 'AI review', title: String(v.title || 'Issue'), platform: PLAT[v.platform] ? v.platform : 'both', severity: ORDER.includes(v.severity) && v.severity !== 'none' ? v.severity : 'low', policy: String(v.policy_name || ''), url: safeUrl(v.policy_url), evidence: [String(v.evidence || '')].filter(Boolean), why: String(v.explanation || ''), fix: String(v.fix || '') }))
+  };
+}
+
+/* ---------- run a check ---------- */
+function gather() {
+  const caption = $('#caption').value.trim(), transcript = $('#transcript').value.trim();
+  return { caption, transcript, text: caption + '\n' + transcript, type: S.type, plat: S.plat, region: $('#region').value,
+    minAge: Number($('#minAge').value) || 0, health: $('#healthAud').checked,
+    flags: [...document.querySelectorAll('#flags input:checked')].map(x => x.value) };
+}
+$('#run').onclick = async () => {
+  if (!S.rules) return;
+  const inp = gather();
+  const ready = S.media.filter(m => !m.busy && !m.error);
+  if (!inp.caption && !inp.transcript && !ready.length) { setResultMsg('Add a caption, an image or a video first.'); return; }
+  if (S.media.some(m => m.busy)) { setResultMsg('Still reading a video. Try again in a moment.'); return; }
+  const rf = ruleCheck(inp);
+  const rep = { at: Date.now(), input: { caption: inp.caption, transcript: inp.transcript, type: inp.type, plat: inp.plat, region: inp.region, media: ready.map(m => ({ kind: m.kind, name: m.name })) }, findings: rf, notes: [], summary: '', ai: 'off' };
+  Object.assign(rep, summarize(rf));
+  S.report = rep; renderResult();
+
+  if (S.sample && (inp.caption || inp.transcript || ready.length)) {
+    const imgs = [], labels = [];
+    let iN = 0, vN = 0;
+    const cap = S.imgLimit || 0;
+    for (const m of ready) {
+      if (m.kind === 'image') { iN++; if (imgs.length < cap) { imgs.push(m.blobs[0].blob); labels.push(`Image ${iN} (${m.name})`); } }
+      else { vN++; for (const fr of m.blobs) if (imgs.length < cap) { imgs.push(fr.blob); labels.push(`Video ${vN} frame at ${mmss(fr.t)}`); } }
+    }
+    rep.ai = 'running';
+    setStatus(`AI review is reading ${imgs.length ? imgs.length + ' image' + (imgs.length > 1 ? 's' : '') + ' and ' : ''}the text…`);
+    $('#run').disabled = true;
+    try {
+      const ai = await aiReview(inp, imgs, labels);
+      rep.findings = [...rf, ...ai.findings].sort((a, b) => rank(b.severity) - rank(a.severity));
+      rep.summary = ai.summary; rep.notes = ai.notes; rep.ai = 'done';
+      Object.assign(rep, summarize(rep.findings, ai.overall));
+      if (ready.length > imgs.length && !cap) rep.notes.unshift('Images were not reviewed by AI in this view; tick the image checklist instead.');
+    } catch (e) {
+      rep.ai = 'failed';
+      rep.aiError = e && e.code === 'not_granted' ? 'AI review was not allowed, so only the rule checks ran.' : e && e.code === 'rate_limited' ? 'AI review is busy. Wait a minute, then check again.' : 'AI review could not finish' + (e && e.message ? ': ' + e.message : '.') + ' The rule checks below still apply.';
+    }
+    $('#run').disabled = false;
+    if (S.report === rep) renderResult();
+  } else {
+    rep.findings.sort((a, b) => rank(b.severity) - rank(a.severity));
+    renderResult();
+  }
+  saveCheck(rep);
+};
+$('#clear').onclick = () => {
+  S.media.forEach(m => m.thumb && URL.revokeObjectURL(m.thumb)); S.media = []; renderThumbs();
+  $('#caption').value = ''; $('#transcript').value = ''; document.querySelectorAll('#flags input').forEach(x => x.checked = false);
+  S.report = null; renderResult();
+};
+
+/* ---------- result rendering ---------- */
+function setResultMsg(t) { const e = $('#result .err') || Object.assign(document.createElement('p'), { className: 'err' }); e.textContent = t; $('#result').appendChild(e); }
+function setStatus(t) { const e = $('#rStatus'); if (e) e.innerHTML = t ? `<span class="spin"></span><span>${esc(t)}</span>` : ''; }
+function scaleHtml(o) {
+  const n = rank(o);
+  return `<div class="scale" aria-hidden="true">${ORDER.map((s, i) => `<div style="${i <= n ? 'background:' + col(o) : ''}"></div>`).join('')}</div><div class="scale-l">${ORDER.map(s => `<span>${NAME[s]}</span>`).join('')}</div>`;
+}
+function findingHtml(f, i) {
+  return `<article class="fd" style="animation-delay:${Math.min(i, 8) * 50}ms">
+    <div class="fd-h"><div><span class="sev" style="background:${col(f.severity)}">${NAME[f.severity]}</span><h4>${esc(f.title)}</h4></div></div>
+    <div class="tags"><span>${esc(PLAT[f.platform] || f.platform)}</span><span>${esc(f.src)}</span></div>
+    ${f.evidence && f.evidence.length ? `<ul class="ev">${f.evidence.map(e => `<li>“${esc(e)}”</li>`).join('')}</ul>` : ''}
+    ${f.why ? `<span class="lbl">Notes</span><p>${esc(f.why)}</p>` : ''}
+    <div class="fd-a">
+      ${f.fix ? `<button class="btn ghost sm" type="button" data-fix="${i}">Suggest fix</button>` : ''}
+      ${safeUrl(f.url) ? `<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.policy || 'Official policy')} ↗</a>` : f.policy ? `<span class="hint">${esc(f.policy)}</span>` : ''}
+    </div>
+    ${f.fix ? `<div class="fix" id="fix${i}"><b>Fix:</b> ${esc(f.fix)}</div>` : ''}
+  </article>`;
+}
+function renderResult() {
+  const box = $('#result'), r = S.report;
+  if (!r) { box.innerHTML = `<div class="empty"><h3>Results appear here</h3><p>Every issue gets a risk level, the policy it breaks, why it matters and, when you ask, how to fix it.</p></div>${scaleHtml('none').replace(/background:[^"]+/g, '')}`; return; }
+  const m = r.input.media || [];
+  const what = [r.input.type === 'ad' ? 'Paid ad' : 'Organic post', PLAT[r.input.plat], m.length ? m.length + ' media' : 'text only'].join(' · ');
+  box.innerHTML = `
+    <div class="verdict"><div><span class="hint">Overall risk</span><div class="word" style="color:${col(r.overall)}">${NAME[r.overall]}</div></div>
+      <div class="meta"><div class="score">${r.score}<small style="font-size:14px;color:var(--mute)">/100</small></div>${esc(what)}<br>${fmtDate(r.at)}</div></div>
+    ${scaleHtml(r.overall)}
+    <div class="counts">${['danger','high','medium','low'].map(s => `<span class="chip"><i style="background:${col(s)}"></i>${r.counts[s]} ${NAME[s]}</span>`).join('')}</div>
+    ${r.summary ? `<p class="summary">${esc(r.summary)}</p>` : ''}
+    <div class="status" id="rStatus"></div>
+    ${r.aiError ? `<p class="err">${esc(r.aiError)}</p>` : ''}
+    ${r.ai === 'off' && !S.sample ? `<p class="hint" style="margin-top:14px">Rule checks only: images and video frames are reviewed when AI review is available.</p>` : ''}
+    ${r.findings.length ? `<div class="findings">${r.findings.map(findingHtml).join('')}</div>` : r.ai === 'running' ? '' : `<p class="summary">No issues found. Still read the caption once before publishing.</p>`}
+    ${r.notes && r.notes.length ? `<h3 style="margin-top:26px">Notes</h3><ul class="notes">${r.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
+    <div class="rew" id="rew"></div>
+    <div class="ract">
+      ${S.sample && r.findings.length ? `<button class="btn gold sm" type="button" id="rewBtn">Suggest a compliant version</button>` : ''}
+      ${r.findings.length ? `<button class="btn ghost sm" type="button" id="allFix">Show all fixes</button>` : ''}
+      <button class="btn ghost sm" type="button" id="copyRep">Copy report</button>
+    </div>
+    <p class="disc">Screening aid, not legal advice. Rules v${esc(S.rules ? S.rules.version : '')}${S.digest ? ' · policies checked ' + ago(S.digest.at) : ''}.</p>`;
+  if (r.ai === 'running') setStatus('AI review is reading the images and text…');
+  if (r.rewrite) showRewrite(r.rewrite);
+}
+$('#result').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.fix !== undefined) { const x = $('#fix' + b.dataset.fix); const on = x.classList.toggle('on'); b.textContent = on ? 'Hide fix' : 'Suggest fix'; }
+  if (b.id === 'allFix') { const on = b.textContent.startsWith('Show'); document.querySelectorAll('#result .fix').forEach(x => x.classList.toggle('on', on)); document.querySelectorAll('#result [data-fix]').forEach(x => x.textContent = on ? 'Hide fix' : 'Suggest fix'); b.textContent = on ? 'Hide all fixes' : 'Show all fixes'; }
+  if (b.id === 'copyRep') copyText(reportText(S.report), b);
+  if (b.id === 'rewBtn') rewrite(b);
+  if (b.dataset.copy !== undefined) copyText(S.report.rewrite.caption, b);
+});
+async function copyText(t, b) {
+  const old = b.textContent;
+  try { await navigator.clipboard.writeText(t); b.textContent = 'Copied'; } catch { b.textContent = 'Copy blocked'; }
+  setTimeout(() => b.textContent = old, 1600);
+}
+function reportText(r) {
+  const L = [`Este content compliance report — ${fmtDate(r.at)}`, `${r.input.type === 'ad' ? 'Paid ad' : 'Organic post'} · ${PLAT[r.input.plat]} · Region ${r.input.region}`, `Overall risk: ${NAME[r.overall]} (${r.score}/100)`, ''];
+  if (r.summary) L.push(r.summary, '');
+  r.findings.forEach((f, i) => { L.push(`${i + 1}. [${NAME[f.severity]}] ${f.title} (${PLAT[f.platform] || f.platform}, ${f.src})`); if (f.evidence.length) L.push('   Evidence: ' + f.evidence.join(' | ')); if (f.why) L.push('   Notes: ' + f.why); if (f.fix) L.push('   Fix: ' + f.fix); if (f.url) L.push('   Policy: ' + f.url); });
+  if (r.notes.length) L.push('', 'Notes:', ...r.notes.map(n => '- ' + n));
+  if (r.rewrite) L.push('', 'Suggested caption:', r.rewrite.caption);
+  return L.join('\n');
+}
+
+/* ---------- rewrite on request ---------- */
+async function rewrite(b) {
+  const r = S.report; b.disabled = true; b.textContent = 'Writing…';
+  const p = `You help Este, an aesthetic hospital in Bangladesh, fix social media content so it passes Meta and Google policies for a ${r.input.type === 'ad' ? 'paid ad' : 'organic post'} (region ${r.input.region}). Keep the brand voice refined, warm and premium. Keep the original language (Bangla, English or mixed).
+
+Original caption:
+"""
+${r.input.caption || '(none)'}
+"""
+${r.input.transcript ? 'Video voice-over / on-screen text:\n"""\n' + r.input.transcript + '\n"""\n' : ''}Media: ${(r.input.media || []).map(m => m.kind + ' ' + m.name).join(', ') || 'none'}.
+
+Problems found:
+${r.findings.map(f => `- [${f.severity}] ${f.title}: ${f.evidence.join(' | ')}`).join('\n')}
+
+Reply with JSON only: {"caption":"the full compliant caption","media_changes":["what to change in each image or video"],"settings":["ad or post settings to change"]}`;
+  try {
+    const out = await S.sample.json(p, { modelTier: 'default' });
+    r.rewrite = { caption: String(out.caption || ''), media: (out.media_changes || []).map(String), settings: (out.settings || []).map(String) };
+    showRewrite(r.rewrite); saveCheck(r);
+    b.remove();
+  } catch (e) { b.disabled = false; b.textContent = 'Suggest a compliant version'; $('#rew').innerHTML = `<p class="err">${esc(e && e.code === 'rate_limited' ? 'Busy right now. Wait a minute, then try again.' : 'Could not write a new version. Try again.')}</p>`; }
+}
+function showRewrite(w) {
+  $('#rew').innerHTML = `<h3>Suggested compliant version</h3>
+    ${w.caption ? `<pre>${esc(w.caption)}</pre><div class="fd-a"><button class="btn ghost sm" type="button" data-copy>Copy caption</button></div>` : ''}
+    ${w.media.length ? `<span class="lbl hint" style="display:block;margin-top:16px">Images and video</span><ul class="notes" style="margin-top:8px">${w.media.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+    ${w.settings.length ? `<span class="lbl hint" style="display:block;margin-top:16px">Settings</span><ul class="notes" style="margin-top:8px">${w.settings.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}`;
+}
+
+/* ---------- history ---------- */
+function lsGet(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }
+function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+async function saveCheck(r) {
+  if (r.ai === 'running') return;
+  if (!r.id) r.id = 'c' + r.at.toString(36) + Math.random().toString(36).slice(2, 6);
+  const doc = JSON.parse(JSON.stringify(r));
+  const i = S.history.findIndex(h => h.id === r.id);
+  if (i >= 0) S.history[i] = doc; else S.history.unshift(doc);
+  if (S.db) { try { await S.db.doc('checks/' + r.id).set(doc); return; } catch (e) { if (e && e.code === 'quota_exceeded') $('#histLead').textContent = 'History is full. Remove old checks to keep saving.'; } }
+  lsSet('este-history', S.history.slice(0, 60));
+}
+function renderHistory() {
+  const h = S.history;
+  $('#histList').innerHTML = h.length ? h.map(r => `<div class="hr" data-id="${esc(r.id)}" tabindex="0">
+      <time>${fmtDate(r.at)}</time>
+      <div class="cap">${esc((r.input.caption || r.input.transcript || (r.input.media || []).map(m => m.name).join(', ') || 'Untitled').slice(0, 140))}<small>${r.input.type === 'ad' ? 'Paid ad' : 'Organic post'} · ${esc(PLAT[r.input.plat] || '')} · ${r.findings.length} finding${r.findings.length === 1 ? '' : 's'}</small></div>
+      <span class="sev" style="background:${col(r.overall)}">${NAME[r.overall] || ''}</span>
+      <button type="button" data-del="${esc(r.id)}">Remove</button></div>`).join('') : `<p class="lead">No checks yet. Run one on the Check content tab.</p>`;
+}
+$('#histList').addEventListener('click', async e => {
+  const del = e.target.closest('[data-del]');
+  if (del) { e.stopPropagation(); const id = del.dataset.del; S.history = S.history.filter(x => x.id !== id); renderHistory(); if (S.db) { try { await S.db.doc('checks/' + id).delete(); } catch {} } else lsSet('este-history', S.history); return; }
+  const row = e.target.closest('.hr'); if (!row) return;
+  const r = S.history.find(x => x.id === row.dataset.id); if (!r) return;
+  S.report = r; $('#caption').value = r.input.caption || ''; $('#transcript').value = r.input.transcript || '';
+  location.hash = 'check'; renderResult();
+});
+$('#histList').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList.contains('hr')) e.target.click(); });
+
+/* ---------- policy watch ---------- */
+function renderPolicy() {
+  const d = S.digest, pill = $('#polPill');
+  const stale = !d || Date.now() - d.at > 7 * 864e5;
+  pill.classList.toggle('stale', stale);
+  pill.querySelector('span').textContent = d ? 'Policies checked ' + ago(d.at) : 'Policies: not checked yet';
+  $('#polWhen').textContent = d ? ago(d.at).replace(/^./, c => c.toUpperCase()) : 'Never';
+  $('#polRules').textContent = `Built-in rules v${S.rules ? S.rules.version : '…'} · ${S.rules ? S.rules.rules.length : 0} rules${d ? ' · last search ' + fmtDate(d.at) : ''}`;
+  if (!d) return;
+  $('#polSum').textContent = d.summary || '';
+  const imp = { high: 'danger', medium: 'medium', low: 'low' };
+  $('#polList').innerHTML = (d.updates || []).length ? d.updates.map(u => `<div class="up"><time>${esc(u.date || '')}</time><div>
+      <div class="tags" style="margin:0 0 6px"><span class="sev" style="background:${col(imp[u.impact] || 'low')}">${esc(u.impact === 'high' ? 'High impact' : u.impact === 'medium' ? 'Mid impact' : 'Low impact')}</span><span>${esc(PLAT[u.platform] || u.platform || '')}</span></div>
+      <h4>${esc(u.title)}</h4><p>${esc(u.summary)}</p>${u.action ? `<p><b>What to do:</b> ${esc(u.action)}</p>` : ''}
+      ${safeUrl(u.url) ? `<p><a href="${esc(u.url)}" target="_blank" rel="noopener">Source ↗</a></p>` : ''}</div></div>`).join('') : `<p class="hint">No relevant changes were found in this search.</p>`;
+  $('#polSrcs').innerHTML = (d.sources || []).filter(s => safeUrl(s.url)).slice(0, 12).map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title || s.url)}</a>`).join(' · ');
+}
+function renderSources() {
+  $('#srcList').innerHTML = S.sources.map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener"><small>${esc(PLAT[s.platform] || s.platform)}</small>${esc(s.name)} ↗</a>`).join('');
+}
+async function checkPolicies(auto) {
+  if (!S.sample) { $('#polHint').textContent = 'Policy search needs Claude, which is not available in this view.'; return; }
+  const btn = $('#polRun'); btn.disabled = true;
+  $('#polStatus').innerHTML = `<span class="spin"></span><span>${auto ? 'Last check is over a week old. ' : ''}Searching Meta and Google policy pages and announcements…</span>`;
+  const since = S.digest ? fmtDate(S.digest.at) : 'the last 6 months';
+  const p = `Today is ${today()}. Search the web for changes to official Meta and Google advertising and content policies made since ${since} that affect an aesthetic / cosmetic clinic (injectables, botulinum toxin, fillers, skin and laser treatments, weight-loss medicines such as GLP-1, before-and-after images, personal attributes, health targeting, nudity) advertising on Facebook, Instagram, Google Ads, YouTube or Google Business Profile, especially in Bangladesh. Prefer official sources: transparency.meta.com, facebook.com/business, support.google.com/adspolicy (including the policy change log), blog.google. Also include Bangladesh regulatory changes on medicine or cosmetic advertising (DGDA) if any.
+Only list real, dated changes you found. Reply with JSON only:
+{"summary":"2-3 sentences on what changed and what it means for the clinic","updates":[{"platform":"meta|google|both","date":"e.g. 12 Nov 2026","title":"","summary":"","impact":"low|medium|high","action":"what the clinic should do","url":"https://source"}],"sources":[{"title":"","url":"https://"}]}`;
+  try {
+    const out = await S.sample.json(p, { webSearch: S.web, modelTier: 'default' });
+    const d = { at: Date.now(), summary: String(out.summary || ''), web: S.web,
+      updates: (out.updates || []).slice(0, 15).map(u => ({ platform: String(u.platform || ''), date: String(u.date || ''), title: String(u.title || ''), summary: String(u.summary || ''), impact: ['low','medium','high'].includes(u.impact) ? u.impact : 'low', action: String(u.action || ''), url: safeUrl(u.url) })),
+      sources: (out.sources || []).slice(0, 15).map(s => ({ title: String(s.title || ''), url: safeUrl(s.url) })) };
+    if (!S.web) d.summary = 'Answered from Claude\'s knowledge, without a live web search. ' + d.summary;
+    S.digest = d; renderPolicy(); $('#polStatus').innerHTML = '';
+    if (S.db) { try { await S.db.doc('policy/latest').set(d); await S.db.doc('policyLog/' + d.at).set({ at: d.at, summary: d.summary, count: d.updates.length }); loadLog(); } catch {} }
+    else lsSet('este-policy', d);
+  } catch (e) {
+    $('#polStatus').innerHTML = `<span>${esc(e && e.code === 'rate_limited' ? 'Search is busy. Try again in a few minutes.' : e && e.code === 'not_granted' ? 'Policy search was not allowed.' : 'The search could not finish. Try again.')}</span>`;
+  }
+  btn.disabled = false;
+}
+$('#polRun').onclick = () => checkPolicies(false);
+async function loadLog() {
+  if (!S.db) return;
+  try {
+    const q = await S.db.collection('policyLog').orderBy('at', 'desc').limit(12).get();
+    if (q.empty) return;
+    $('#logWrap').hidden = false;
+    $('#polLog').innerHTML = q.docs.map(s => { const x = s.data(); return `<div class="hr" style="cursor:default;grid-template-columns:120px minmax(0,1fr) auto"><time>${fmtDate(Number(x.at))}</time><div class="cap" style="white-space:normal">${esc(x.summary)}</div><span class="hint">${Number(x.count) || 0} changes</span></div>`; }).join('');
+  } catch {}
+}
+
+/* ---------- boot ---------- */
+async function boot() {
+  route();
+  try {
+    const [r, s] = await Promise.all([fetch('rules.json').then(x => x.json()), fetch('policy-sources.json').then(x => x.json())]);
+    S.rules = r; S.sources = s.sources || [];
+  } catch { setResultMsg('Could not load the rule set. Reload the page.'); return; }
+  $('#flags').innerHTML = (S.rules.imageChecks || []).map(c => `<label class="chk"><input type="checkbox" value="${esc(c.id)}"> ${esc(c.label)}</label>`).join('');
+  renderSources(); S.history = lsGet('este-history', []); S.digest = lsGet('este-policy', null); renderPolicy(); renderHistory();
+
+  const C = window.claude;
+  if (!C || !C.use) { $('#aiHint').textContent = 'Rule checks only in this view.'; return; }
+  C.use('sample').then(async sm => {
+    if (!sm) { $('#aiHint').textContent = 'Rule checks only: AI review is not available here.'; return; }
+    S.sample = sm;
+    try { const L = await sm.limits(); S.imgLimit = L && L.images ? (typeof L.images === 'number' ? Math.min(L.images, 16) : 16) : 0; S.web = !!(L && L.webSearch); } catch { S.imgLimit = 0; }
+    $('#aiHint').textContent = S.imgLimit ? 'AI review reads images and video frames.' : 'AI review reads text; tick the image checklist.';
+    if (S.report && S.report.ai === 'off') renderResult();
+    maybeAuto();
+  });
+  C.use('db').then(async db => {
+    if (!db) return;
+    S.db = db;
+    const timer = setTimeout(() => $('#histLead').textContent = 'Saved checks can\'t be reached yet; showing this browser\'s copy.', 10000);
+    try {
+      const [pol, hist] = await Promise.all([db.doc('policy/latest').get(), db.collection('checks').orderBy('at', 'desc').limit(100).get()]);
+      clearTimeout(timer);
+      if (pol.exists) { const d = pol.data(); if (!S.digest || d.at > S.digest.at) S.digest = { ...d }; renderPolicy(); }
+      const remote = hist.docs.map(x => x.data());
+      const ids = new Set(remote.map(x => x.id));
+      S.history = [...remote, ...S.history.filter(x => !ids.has(x.id))].sort((a, b) => b.at - a.at);
+      renderHistory(); loadLog(); maybeAuto(true);
+    } catch { clearTimeout(timer); }
+  });
+}
+let autoTried = false, dbSeen = false, smSeen = false;
+function maybeAuto(fromDb) {
+  if (fromDb) dbSeen = true; else smSeen = true;
+  // wait for the shared digest (if db exists) before deciding it is stale
+  if (autoTried || !S.sample || (S.db && !dbSeen)) return;
+  if (!S.digest || Date.now() - S.digest.at > 7 * 864e5) { autoTried = true; checkPolicies(true); }
+}
+boot();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
