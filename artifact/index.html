@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Este content compliance</title>
-<meta name="claude:search" content="A compliance studio for an aesthetic clinic's social media. Drop in images, videos and a caption, keep the post's link, choose post or ad, and it rates them against Meta and Google policies as Clear, Low, Mid, High or Danger, with each violation, notes and fixes on request. A policy watch tab searches for the latest policy changes and a history tab keeps past checks. Minimal, refined white and champagne design.">
+<meta name="claude:search" content="A compliance studio for an aesthetic clinic's social media. Drop in images, videos and a caption, or load them from a Google Drive, Docs or YouTube link, choose post or ad, and it rates them against Meta and Google policies as Clear, Low, Mid, High or Danger, with each violation, notes and fixes on request. A policy watch tab searches for the latest policy changes and a history tab keeps past checks. Minimal, refined white and champagne design.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Jost:wght@300;400;500&display=swap">
 <style>
@@ -76,6 +76,8 @@ textarea{resize:vertical;min-height:120px;line-height:1.55}
 .opts{display:flex;flex-wrap:wrap;gap:14px 18px;margin-top:20px;align-items:end}
 .opts>div{display:grid;gap:8px}
 .opts small{font-size:13px;color:var(--mute)}
+.lrow{display:flex;gap:10px;align-items:center}.lrow input{flex:1}
+#linkMsg{margin:8px 0 0;min-height:0}#linkMsg:empty{display:none}#linkMsg.bad{color:var(--danger)}
 .adset{display:none;grid-template-columns:minmax(0,140px) minmax(0,1fr);gap:14px;margin-top:16px;align-items:center}
 .adset.on{display:grid}
 .chk{display:flex;gap:10px;align-items:center;font-size:15px;min-height:44px;cursor:pointer}
@@ -198,7 +200,8 @@ footer{border-top:1px solid var(--line);padding:24px 0;color:var(--mute);font-si
         <div class="thumbs" id="thumbs"></div>
 
         <label class="f" for="postLink">Post link (optional)</label>
-        <input type="url" id="postLink" placeholder="https://facebook.com/… or instagram.com/p/… or youtube.com/…" inputmode="url" autocomplete="off">
+        <div class="lrow"><input type="url" id="postLink" placeholder="Google Drive, Google Docs, YouTube, Facebook or Instagram link" inputmode="url" autocomplete="off"><button class="btn ghost sm" type="button" id="loadLink">Load</button></div>
+        <p class="hint" id="linkMsg" aria-live="polite"></p>
         <label class="f" for="caption">Caption or ad text</label>
         <textarea id="caption" placeholder="Paste the caption, headline or ad copy. English, Bangla or both."></textarea>
         <label class="f" for="transcript">Video voice-over or on-screen text (optional)</label>
@@ -517,7 +520,10 @@ $('#run').onclick = async () => {
   const inp = gather();
   const ready = S.media.filter(m => !m.busy && !m.error);
   if (inp.link && !safeUrl(inp.link)) { setResultMsg('The post link must start with https://'); return; }
-  if (!inp.caption && !inp.transcript && !ready.length) { setResultMsg(inp.link ? 'The page can\'t read links. Add the post\'s caption, image or video too.' : 'Add a caption, an image or a video first.'); return; }
+  if (!inp.caption && !inp.transcript && !ready.length) {
+    if (inp.link && !S.loading) { if (await loadLink()) $('#run').click(); return; }
+    setResultMsg(inp.link ? 'This link couldn\'t be loaded. Add the post\'s caption, image or video.' : 'Add a caption, an image or a video first.'); return;
+  }
   if (S.media.some(m => m.busy)) { setResultMsg('Still reading a video. Try again in a moment.'); return; }
   const rf = ruleCheck(inp);
   const rep = { at: Date.now(), input: { caption: inp.caption, transcript: inp.transcript, link: inp.link, type: inp.type, plat: inp.plat, region: inp.region, media: ready.map(m => ({ kind: m.kind, name: m.name })) }, findings: rf, notes: [], summary: '', ai: 'off' };
@@ -555,7 +561,7 @@ $('#run').onclick = async () => {
 };
 $('#clear').onclick = () => {
   S.media.forEach(m => m.thumb && URL.revokeObjectURL(m.thumb)); S.media = []; renderThumbs();
-  $('#caption').value = ''; $('#transcript').value = ''; $('#postLink').value = ''; document.querySelectorAll('#flags input').forEach(x => x.checked = false);
+  $('#caption').value = ''; $('#transcript').value = ''; $('#postLink').value = ''; linkMsg(''); document.querySelectorAll('#flags input').forEach(x => x.checked = false);
   S.report = null; renderResult();
 };
 
@@ -655,6 +661,111 @@ function showRewrite(w) {
     ${w.media.length ? `<span class="lbl hint" style="display:block;margin-top:16px">Images and video</span><ul class="notes" style="margin-top:8px">${w.media.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
     ${w.settings.length ? `<span class="lbl hint" style="display:block;margin-top:16px">Settings</span><ul class="notes" style="margin-top:8px">${w.settings.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}`;
 }
+
+/* ---------- load from link ---------- */
+function linkKind(u) {
+  let x; try { x = new URL(u); } catch { return null; }
+  const h = x.hostname.replace(/^(www|m|mobile)\./, '');
+  let m;
+  if (h === 'drive.google.com' || h === 'docs.google.com') {
+    m = x.pathname.match(/\/d\/([\w-]{10,})/) || [null, x.searchParams.get('id')];
+    if (!m[1]) return { kind: 'drive-bad' };
+    return { kind: h === 'docs.google.com' ? 'gdoc' : 'drive', id: m[1] };
+  }
+  if (h === 'youtu.be') return { kind: 'youtube', id: x.pathname.slice(1).split('/')[0] };
+  if (h.endsWith('youtube.com')) {
+    const id = x.searchParams.get('v') || (x.pathname.match(/\/(shorts|embed|live)\/([\w-]{6,})/) || [])[2];
+    return id ? { kind: 'youtube', id } : { kind: 'youtube-bad' };
+  }
+  if (/(^|\.)(facebook\.com|fb\.watch|fb\.com|instagram\.com|tiktok\.com)$/.test(h)) return { kind: 'social', site: h.split('.')[0] };
+  return { kind: 'other' };
+}
+function linkMsg(t, bad) { const e = $('#linkMsg'); e.textContent = t || ''; e.classList.toggle('bad', !!bad); }
+function b64Blob(b64, type) { const bin = atob(b64), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], { type }); }
+function fileFromResult(res, fallbackType) {
+  for (const c of res.content || []) {
+    if (c.type === 'resource' && c.resource && typeof c.resource.blob === 'string') return { b64: c.resource.blob, type: c.resource.mimeType || fallbackType };
+    if (c.type === 'resource' && c.resource && typeof c.resource.text === 'string') return { text: c.resource.text, type: c.resource.mimeType || fallbackType };
+    if (c.type === 'image' && typeof c.data === 'string') return { b64: c.data, type: c.mimeType || fallbackType };
+  }
+  const p = res.payload;
+  if (p && typeof p === 'object' && typeof p.content === 'string' && !/^\(file sent/.test(p.content)) return { b64: p.content, type: p.mimeType || fallbackType };
+  return null;
+}
+function mcpErr(e) {
+  const c = e && e.code;
+  if (c === 'needs_reauth' || c === 'server_not_connected' || c === 'server_not_found') return 'Connect Google Drive in your Claude connector settings, then press Load again.';
+  if (c === 'not_granted' || c === 'consent_required' || c === 'not_in_manifest') return 'Google Drive access was not allowed for this page.';
+  if (c === 'response_too_large') return 'That file is too large to load. Download it and drop it in instead.';
+  if (c === 'rate_limited' || c === 'server_unavailable') return 'Google Drive is busy. Try again in a minute.';
+  if (c === 'tool_error') return 'Drive could not open this file. Check that your Google account can open it.';
+  return 'Could not load this file' + (e && e.message ? ': ' + e.message : '.');
+}
+async function loadLink() {
+  const u = $('#postLink').value.trim();
+  if (!u) { linkMsg('Paste a link first.', true); return false; }
+  if (!safeUrl(u)) { linkMsg('The link must start with https://', true); return false; }
+  const k = linkKind(u);
+  if (!k || k.kind === 'other') { linkMsg('This kind of link can\'t be loaded. Drop in the image or video and paste the caption.', true); return false; }
+  if (k.kind === 'social') { linkMsg(`${k.site[0].toUpperCase() + k.site.slice(1)} doesn't let other apps read its posts. Screenshot or save the post, drop it in above and paste its caption. The link is still saved with the check.`, true); return false; }
+  if (k.kind === 'drive-bad' || k.kind === 'youtube-bad') { linkMsg('Copy the link to one file or one video, not a folder or channel.', true); return false; }
+  const btn = $('#loadLink'); S.loading = true; btn.disabled = true;
+  try {
+    if (k.kind === 'youtube') return await loadYouTube(k.id);
+    return await loadDrive(k);
+  } finally { S.loading = false; btn.disabled = false; }
+}
+async function loadDrive(k) {
+  if (!S.mcp) { linkMsg('Drive links need the Google Drive connector, which isn\'t available in this view. Download the file and drop it in.', true); return false; }
+  linkMsg('Opening the file in Google Drive…');
+  let meta;
+  try { meta = (await S.mcp.callTool('Google Drive', 'get_file_metadata', { fileId: k.id, excludeContentSnippets: true })).payload || {}; }
+  catch (e) { linkMsg(mcpErr(e), true); return false; }
+  const type = String(meta.mimeType || ''), title = String(meta.title || 'Drive file'), size = Number(meta.fileSize) || 0;
+  const isDoc = type === 'application/vnd.google-apps.document';
+  if (!isDoc && !/^(image|video)\//.test(type)) { linkMsg(`"${title}" is not an image, video or Google Doc, so it can't be checked here.`, true); return false; }
+  if (size > 40e6) { linkMsg(`"${title}" is ${Math.round(size / 1e6)} MB, too large to load. Download it and drop it in.`, true); return false; }
+  linkMsg(`Downloading "${title}"…`);
+  try {
+    const res = await S.mcp.callTool('Google Drive', 'download_file_content', isDoc ? { fileId: k.id, exportMimeType: 'text/plain' } : { fileId: k.id }, { cache: false });
+    const f = fileFromResult(res, type);
+    if (!f) { linkMsg('Drive sent the file in a form this page can\'t read. Download it and drop it in.', true); return false; }
+    if (isDoc) {
+      let text = f.text;
+      if (text == null) { try { text = new TextDecoder().decode(Uint8Array.from(atob(f.b64), c => c.charCodeAt(0))); } catch { text = ''; } }
+      text = String(text || '').trim();
+      if (!text) { linkMsg('The document is empty.', true); return false; }
+      $('#caption').value = text.slice(0, 8000); $('#caption').dispatchEvent(new Event('input', { bubbles: true }));
+      linkMsg(`Loaded the text of "${title}" into the caption box.`);
+    } else {
+      const ext = (f.type.split('/')[1] || 'bin').replace('jpeg', 'jpg');
+      await addFiles([new File([b64Blob(f.b64, f.type)], /\.\w+$/.test(title) ? title : title + '.' + ext, { type: f.type })]);
+      const bad = S.media.length && S.media[S.media.length - 1].error;
+      if (bad) { linkMsg(bad, true); return false; }
+      linkMsg(`Loaded "${title}" from Google Drive. Paste its caption below if it has one.`);
+    }
+    return true;
+  } catch (e) { linkMsg(mcpErr(e), true); return false; }
+}
+async function loadYouTube(id) {
+  if (!S.sample || !S.web) { linkMsg('YouTube links need web search, which isn\'t available in this view. Download the video and drop it in.', true); return false; }
+  linkMsg('Looking up the video\'s title and description…');
+  try {
+    const out = await S.sample.json(`Use web search to find the YouTube video with ID "${id}" (https://www.youtube.com/watch?v=${id}). Report only what you actually find for this exact video ID. Reply with JSON only: {"found":true|false,"title":"","channel":"","description":"the full description text as published","spoken_summary":"what is said in the video, only if a transcript or reliable summary was found, else empty"}`, { webSearch: true, modelTier: 'default' });
+    if (!out || !out.found || !out.title) { linkMsg('Web search could not find this video. It may be private or new. Download it and drop it in, and paste its description.', true); return false; }
+    const cap = [String(out.title), String(out.description || '')].filter(Boolean).join('\n\n');
+    $('#caption').value = cap; $('#caption').dispatchEvent(new Event('input', { bubbles: true }));
+    if (out.spoken_summary) { $('#transcript').value = String(out.spoken_summary); $('#transcript').dispatchEvent(new Event('input', { bubbles: true })); }
+    if (S.plat === 'both') $('#segPlat button[data-v=google]').click();
+    linkMsg(`Found "${out.title}"${out.channel ? ' by ' + out.channel : ''} by web search. Check the text below is right. The video's pictures aren't loaded; download the video and drop it in to check them too.`);
+    return true;
+  } catch (e) {
+    linkMsg(e && e.code === 'rate_limited' ? 'Search is busy. Try again in a minute.' : 'Could not look up this video. Download it and drop it in.', true); return false;
+  }
+}
+$('#loadLink').onclick = () => loadLink();
+$('#postLink').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); loadLink(); } });
+$('#postLink').addEventListener('input', () => linkMsg(''));
 
 /* ---------- history ---------- */
 function lsGet(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }
@@ -761,6 +872,7 @@ async function boot() {
     if (S.report && S.report.ai === 'off') renderResult();
     maybeAuto();
   });
+  C.use('mcp').then(m => { S.mcp = m || null; });
   C.use('db').then(async db => {
     if (!db) return;
     S.db = db;
