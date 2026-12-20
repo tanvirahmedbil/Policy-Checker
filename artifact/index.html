@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Este content compliance</title>
-<meta name="claude:search" content="A compliance studio for an aesthetic clinic's social media. Drop in images, videos and a caption, choose post or ad, and it rates them against Meta and Google policies as Clear, Low, Mid, High or Danger, with each violation, notes and fixes on request. A policy watch tab searches for the latest policy changes and a history tab keeps past checks. Minimal, refined white and champagne design.">
+<meta name="claude:search" content="A compliance studio for an aesthetic clinic's social media. Drop in images, videos and a caption, keep the post's link, choose post or ad, and it rates them against Meta and Google policies as Clear, Low, Mid, High or Danger, with each violation, notes and fixes on request. A policy watch tab searches for the latest policy changes and a history tab keeps past checks. Minimal, refined white and champagne design.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Jost:wght@300;400;500&display=swap">
 <style>
@@ -66,7 +66,7 @@ main{padding:clamp(24px,4vw,48px) 0 80px}
 .th.busy::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.35),transparent 70%);background-size:200% 100%;animation:sheen 1.2s infinite}
 @keyframes sheen{to{background-position:-200% 0}}
 label.f{display:block;font-size:14px;color:var(--mute);margin:20px 0 8px}
-textarea,input[type=number],select{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:16px;font-weight:300;transition:border-color .2s}
+textarea,input[type=number],input[type=url],select{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:16px;font-weight:300;transition:border-color .2s}
 textarea:focus,input:focus,select:focus{border-color:var(--brand);outline:none}
 textarea{resize:vertical;min-height:120px;line-height:1.55}
 #transcript{min-height:64px}
@@ -157,13 +157,14 @@ details.more summary{cursor:pointer;font-size:14px;color:var(--mute);min-height:
 
 /* history */
 .hist{display:grid;gap:0;margin-top:8px}
-.hr{display:grid;grid-template-columns:120px minmax(0,1fr) auto auto;gap:16px;align-items:center;padding:16px 4px;border-top:1px solid var(--line);cursor:pointer;transition:background .2s}
+.hr{display:grid;grid-template-columns:120px minmax(0,1fr) auto auto auto;gap:16px;align-items:center;padding:16px 4px;border-top:1px solid var(--line);cursor:pointer;transition:background .2s}
 .hr:hover{background:var(--panel)}
 .hr time{font-size:13px;color:var(--mute)}
 .hr .cap{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hr .cap small{display:block;color:var(--mute);font-size:12px}
+.hr .hl{font-size:13px;white-space:nowrap}
 .hr button{border:0;background:none;color:var(--mute);font-size:13px;min-height:40px;padding:0 8px}
-@media(max-width:600px){.hr{grid-template-columns:minmax(0,1fr) auto}.hr time{grid-column:1/-1}.hr button{display:none}}
+@media(max-width:600px){.hr{grid-template-columns:minmax(0,1fr) auto auto}.hr time{grid-column:1/-1}.hr button{display:none}}
 footer{border-top:1px solid var(--line);padding:24px 0;color:var(--mute);font-size:13px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -196,6 +197,8 @@ footer{border-top:1px solid var(--line);padding:24px 0;color:var(--mute);font-si
         </div>
         <div class="thumbs" id="thumbs"></div>
 
+        <label class="f" for="postLink">Post link (optional)</label>
+        <input type="url" id="postLink" placeholder="https://facebook.com/… or instagram.com/p/… or youtube.com/…" inputmode="url" autocomplete="off">
         <label class="f" for="caption">Caption or ad text</label>
         <textarea id="caption" placeholder="Paste the caption, headline or ad copy. English, Bangla or both."></textarea>
         <label class="f" for="transcript">Video voice-over or on-screen text (optional)</label>
@@ -284,6 +287,7 @@ const NAME = {none:'Clear',low:'Low',medium:'Mid',high:'High',danger:'Danger'};
 const PTS = {low:1,medium:3,high:6,danger:10};
 const rank = s => Math.max(0, ORDER.indexOf(s));
 const PLAT = {meta:'Meta',google:'Google',both:'Meta + Google'};
+const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
 const col = s => `var(--${s === 'medium' ? 'mid' : s === 'none' ? 'clear' : s})`;
 const today = () => { const d = new Date(); return d.toLocaleDateString(undefined, {day:'numeric', month:'short', year:'numeric'}); };
 const fmtDate = ms => new Date(ms).toLocaleDateString(undefined, {day:'numeric', month:'short', year:'numeric'});
@@ -482,7 +486,7 @@ const SCHEMA = `{"overall_risk":"none|low|medium|high|danger","summary":"2 sente
 
 async function aiReview(inp, imgs, labels) {
   const prompt = `${SYS}\n\n${reference()}\n\n---\nReview this ${inp.type === 'ad' ? 'PAID AD' : 'ORGANIC POST'} for ${PLAT[inp.plat]}. Region: ${inp.region}.${inp.type === 'ad' ? `\nAudience minimum age: ${inp.minAge || 'not set'}. Health interests / remarketing: ${inp.health ? 'yes' : 'no'}.` : ''}
-Attached images, in order: ${labels.length ? labels.join('; ') : 'none'}.
+${inp.link ? 'Post link (for reference only, not opened): ' + inp.link + '\n' : ''}Attached images, in order: ${labels.length ? labels.join('; ') : 'none'}.
 
 Caption / ad text:
 """
@@ -503,8 +507,8 @@ Reply with JSON only, in this shape:\n${SCHEMA}`;
 
 /* ---------- run a check ---------- */
 function gather() {
-  const caption = $('#caption').value.trim(), transcript = $('#transcript').value.trim();
-  return { caption, transcript, text: caption + '\n' + transcript, type: S.type, plat: S.plat, region: $('#region').value,
+  const caption = $('#caption').value.trim(), transcript = $('#transcript').value.trim(), link = $('#postLink').value.trim();
+  return { caption, transcript, link, text: caption + '\n' + transcript, type: S.type, plat: S.plat, region: $('#region').value,
     minAge: Number($('#minAge').value) || 0, health: $('#healthAud').checked,
     flags: [...document.querySelectorAll('#flags input:checked')].map(x => x.value) };
 }
@@ -512,10 +516,11 @@ $('#run').onclick = async () => {
   if (!S.rules) return;
   const inp = gather();
   const ready = S.media.filter(m => !m.busy && !m.error);
-  if (!inp.caption && !inp.transcript && !ready.length) { setResultMsg('Add a caption, an image or a video first.'); return; }
+  if (inp.link && !safeUrl(inp.link)) { setResultMsg('The post link must start with https://'); return; }
+  if (!inp.caption && !inp.transcript && !ready.length) { setResultMsg(inp.link ? 'The page can\'t read links. Add the post\'s caption, image or video too.' : 'Add a caption, an image or a video first.'); return; }
   if (S.media.some(m => m.busy)) { setResultMsg('Still reading a video. Try again in a moment.'); return; }
   const rf = ruleCheck(inp);
-  const rep = { at: Date.now(), input: { caption: inp.caption, transcript: inp.transcript, type: inp.type, plat: inp.plat, region: inp.region, media: ready.map(m => ({ kind: m.kind, name: m.name })) }, findings: rf, notes: [], summary: '', ai: 'off' };
+  const rep = { at: Date.now(), input: { caption: inp.caption, transcript: inp.transcript, link: inp.link, type: inp.type, plat: inp.plat, region: inp.region, media: ready.map(m => ({ kind: m.kind, name: m.name })) }, findings: rf, notes: [], summary: '', ai: 'off' };
   Object.assign(rep, summarize(rf));
   S.report = rep; renderResult();
 
@@ -550,7 +555,7 @@ $('#run').onclick = async () => {
 };
 $('#clear').onclick = () => {
   S.media.forEach(m => m.thumb && URL.revokeObjectURL(m.thumb)); S.media = []; renderThumbs();
-  $('#caption').value = ''; $('#transcript').value = ''; document.querySelectorAll('#flags input').forEach(x => x.checked = false);
+  $('#caption').value = ''; $('#transcript').value = ''; $('#postLink').value = ''; document.querySelectorAll('#flags input').forEach(x => x.checked = false);
   S.report = null; renderResult();
 };
 
@@ -581,7 +586,7 @@ function renderResult() {
   const what = [r.input.type === 'ad' ? 'Paid ad' : 'Organic post', PLAT[r.input.plat], m.length ? m.length + ' media' : 'text only'].join(' · ');
   box.innerHTML = `
     <div class="verdict"><div><span class="hint">Overall risk</span><div class="word" style="color:${col(r.overall)}">${NAME[r.overall]}</div></div>
-      <div class="meta"><div class="score">${r.score}<small style="font-size:14px;color:var(--mute)">/100</small></div>${esc(what)}<br>${fmtDate(r.at)}</div></div>
+      <div class="meta"><div class="score">${r.score}<small style="font-size:14px;color:var(--mute)">/100</small></div>${esc(what)}<br>${fmtDate(r.at)}${safeUrl(r.input.link) ? `<br><a href="${esc(r.input.link)}" target="_blank" rel="noopener">Open post on ${esc(host(r.input.link))} ↗</a>` : ''}</div></div>
     ${scaleHtml(r.overall)}
     <div class="counts">${['danger','high','medium','low'].map(s => `<span class="chip"><i style="background:${col(s)}"></i>${r.counts[s]} ${NAME[s]}</span>`).join('')}</div>
     ${r.summary ? `<p class="summary">${esc(r.summary)}</p>` : ''}
@@ -614,7 +619,7 @@ async function copyText(t, b) {
   setTimeout(() => b.textContent = old, 1600);
 }
 function reportText(r) {
-  const L = [`Este content compliance report — ${fmtDate(r.at)}`, `${r.input.type === 'ad' ? 'Paid ad' : 'Organic post'} · ${PLAT[r.input.plat]} · Region ${r.input.region}`, `Overall risk: ${NAME[r.overall]} (${r.score}/100)`, ''];
+  const L = [`Este content compliance report — ${fmtDate(r.at)}`, `${r.input.type === 'ad' ? 'Paid ad' : 'Organic post'} · ${PLAT[r.input.plat]} · Region ${r.input.region}`, `Overall risk: ${NAME[r.overall]} (${r.score}/100)`]; if (r.input.link) L.push('Post: ' + r.input.link); L.push('');
   if (r.summary) L.push(r.summary, '');
   r.findings.forEach((f, i) => { L.push(`${i + 1}. [${NAME[f.severity]}] ${f.title} (${PLAT[f.platform] || f.platform}, ${f.src})`); if (f.evidence.length) L.push('   Evidence: ' + f.evidence.join(' | ')); if (f.why) L.push('   Notes: ' + f.why); if (f.fix) L.push('   Fix: ' + f.fix); if (f.url) L.push('   Policy: ' + f.url); });
   if (r.notes.length) L.push('', 'Notes:', ...r.notes.map(n => '- ' + n));
@@ -667,16 +672,18 @@ function renderHistory() {
   const h = S.history;
   $('#histList').innerHTML = h.length ? h.map(r => `<div class="hr" data-id="${esc(r.id)}" tabindex="0">
       <time>${fmtDate(r.at)}</time>
-      <div class="cap">${esc((r.input.caption || r.input.transcript || (r.input.media || []).map(m => m.name).join(', ') || 'Untitled').slice(0, 140))}<small>${r.input.type === 'ad' ? 'Paid ad' : 'Organic post'} · ${esc(PLAT[r.input.plat] || '')} · ${r.findings.length} finding${r.findings.length === 1 ? '' : 's'}</small></div>
+      <div class="cap">${esc((r.input.caption || r.input.transcript || (r.input.media || []).map(m => m.name).join(', ') || 'Untitled').slice(0, 140))}<small>${r.input.type === 'ad' ? 'Paid ad' : 'Organic post'} · ${esc(PLAT[r.input.plat] || '')} · ${r.findings.length} finding${r.findings.length === 1 ? '' : 's'}${safeUrl(r.input.link) ? ' · ' + esc(host(r.input.link)) : ''}</small></div>
+      ${safeUrl(r.input.link) ? `<a class="hl" href="${esc(r.input.link)}" target="_blank" rel="noopener" aria-label="Open post">Post ↗</a>` : '<span></span>'}
       <span class="sev" style="background:${col(r.overall)}">${NAME[r.overall] || ''}</span>
       <button type="button" data-del="${esc(r.id)}">Remove</button></div>`).join('') : `<p class="lead">No checks yet. Run one on the Check content tab.</p>`;
 }
 $('#histList').addEventListener('click', async e => {
   const del = e.target.closest('[data-del]');
   if (del) { e.stopPropagation(); const id = del.dataset.del; S.history = S.history.filter(x => x.id !== id); renderHistory(); if (S.db) { try { await S.db.doc('checks/' + id).delete(); } catch {} } else lsSet('este-history', S.history); return; }
+  if (e.target.closest('a')) return;
   const row = e.target.closest('.hr'); if (!row) return;
   const r = S.history.find(x => x.id === row.dataset.id); if (!r) return;
-  S.report = r; $('#caption').value = r.input.caption || ''; $('#transcript').value = r.input.transcript || '';
+  S.report = r; $('#postLink').value = r.input.link || ''; $('#caption').value = r.input.caption || ''; $('#transcript').value = r.input.transcript || '';
   location.hash = 'check'; renderResult();
 });
 $('#histList').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList.contains('hr')) e.target.click(); });
