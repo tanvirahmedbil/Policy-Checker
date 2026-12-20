@@ -33,6 +33,7 @@ button{cursor:pointer}
 .mark b{font:600 30px/1 var(--serif);letter-spacing:.02em}
 .mark span{color:var(--mute);font-size:14px}
 nav{display:flex;gap:4px;margin-inline-start:auto;flex-wrap:wrap}
+@media(max-width:600px){.top .wrap{gap:8px;padding-block:8px}.mark span{display:none}nav{margin-inline-start:auto}nav a{padding:8px 11px;font-size:14px}.top .pill{display:none}}
 nav a{padding:10px 16px;border-radius:99px;text-decoration:none;color:var(--mute);font-size:15px;transition:background .25s,color .25s}
 nav a:hover{color:var(--ink)}
 nav a[aria-current=page]{background:var(--brand-soft);color:var(--ink)}
@@ -200,7 +201,7 @@ footer{border-top:1px solid var(--line);padding:24px 0;color:var(--mute);font-si
         <div class="thumbs" id="thumbs"></div>
 
         <label class="f" for="postLink">Post link (optional)</label>
-        <div class="lrow"><input type="url" id="postLink" placeholder="Google Drive or Docs link loads here; other links are saved" inputmode="url" autocomplete="off"><button class="btn ghost sm" type="button" id="loadLink">Load</button></div>
+        <div class="lrow"><input type="url" id="postLink" placeholder="Google Drive, Docs or post link" inputmode="url" autocomplete="off"><button class="btn ghost sm" type="button" id="loadLink">Load</button></div>
         <p class="hint" id="linkMsg" aria-live="polite"></p>
         <label class="f" for="caption">Caption or ad text</label>
         <textarea id="caption" placeholder="Paste the caption, headline or ad copy. English, Bangla or both."></textarea>
@@ -724,7 +725,7 @@ async function loadDrive(k) {
   const type = String(meta.mimeType || ''), title = String(meta.title || 'Drive file'), size = Number(meta.fileSize) || 0;
   const isDoc = type === 'application/vnd.google-apps.document';
   if (!isDoc && !/^(image|video)\//.test(type)) { linkMsg(`"${title}" is not an image, video or Google Doc, so it can't be checked here.`, true); return false; }
-  if (size > 40e6) { linkMsg(`"${title}" is ${Math.round(size / 1e6)} MB, too large to load. Download it and drop it in.`, true); return false; }
+  if (size > 40e6) { linkMsg(`"${title}" is ${Math.round(size / 1e6)} MB, too large to load from Drive (limit 40 MB). Download it from Drive and drop it in above: large videos work when dropped, because frames are read on your device and nothing is uploaded.${/^video\//.test(type) ? ' Paste what is said in the video into the voice-over box so speech is checked too.' : ''}`, true); return false; }
   linkMsg(`Downloading "${title}"…`);
   try {
     const res = await S.mcp.callTool('Google Drive', 'download_file_content', isDoc ? { fileId: k.id, exportMimeType: 'text/plain' } : { fileId: k.id }, { cache: false });
